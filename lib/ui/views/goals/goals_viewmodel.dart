@@ -3,6 +3,7 @@ import 'package:stacked/stacked.dart';
 import '../../../app/app.locator.dart';
 import '../../../app/app.logger.dart';
 import '../../../core/data/models/api_models.dart';
+import '../../../services/bitcoin_price_service.dart';
 import '../../../services/goals_service.dart';
 import '../../../services/wallet_service.dart';
 
@@ -79,14 +80,23 @@ class GoalsViewModel extends BaseViewModel {
 
     if (name.isEmpty || amountText.isEmpty || deadline == null) return false;
 
-    final amount = double.tryParse(amountText);
-    if (amount == null || amount <= 0) return false;
+    final btcAmount = double.tryParse(amountText);
+    if (btcAmount == null || btcAmount <= 0) return false;
+
+    final priceService = locator<BitcoinPriceService>();
+    final rate = priceService.btcPriceNgn.value;
+    if (rate <= 0) {
+      _errorMessage = 'Exchange rate unavailable. Please try again.';
+      notifyListeners();
+      return false;
+    }
+    final ngnEquivalent = btcAmount * rate;
 
     setBusy(true);
     try {
       final created = await _goalsService.createGoal(
         name: name,
-        targetAmountNgn: amount.toStringAsFixed(2),
+        targetAmountNgn: ngnEquivalent.toStringAsFixed(2),
         deadline: deadline.toUtc().toIso8601String(),
         category: selectedCategory,
         contributionFrequency: selectedFrequency,
@@ -191,6 +201,11 @@ class GoalsViewModel extends BaseViewModel {
 
   void setDeadline(DateTime date) {
     selectedDeadline = date;
+    notifyListeners();
+  }
+
+  void clearForm() {
+    _clearForm();
     notifyListeners();
   }
 

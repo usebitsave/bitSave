@@ -15,6 +15,15 @@ class ApiResponse {
   }
 
   String get errorMessage {
+    if (response.statusCode == 503) {
+      return 'Backend service unavailable (503). The Render server failed to wake up (hibernate-wake-error).';
+    }
+    if (response.statusCode == 502) {
+      return 'Bad gateway (502). The backend server is down or restarting.';
+    }
+    if (response.statusCode == 504) {
+      return 'Gateway timeout (504). The server took too long to respond.';
+    }
     if (response.data != null) {
       if (response.data is Map) {
         final map = response.data as Map;

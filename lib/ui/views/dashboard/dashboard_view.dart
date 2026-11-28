@@ -1,60 +1,79 @@
 import 'package:bitSave/state.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_svg/svg.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:stacked/stacked.dart';
-import '../../../state.dart';
-import '../../common/app_colors.dart';
-import '../../common/ui_helpers.dart';
-import '../../dialogs/add_naira_dialog.dart';
-import '../../dialogs/bottom_sheets/save_bitcoin_sheet.dart';
-import '../../dialogs/bottom_sheets/nostr_transfer_sheet.dart';
-import '../transactions/all_transactions_view.dart';
+import '../../../app/app.locator.dart';
+import '../../../core/data/models/api_models.dart';
+import '../../../services/bitcoin_price_service.dart';
+import '../../../services/breez_wallet_service.dart';
+import '../../../services/goals_service.dart';
+import '../../../services/notifications_service.dart';
+import '../../common/app_theme.dart';
+import '../../components/bitsave_components.dart';
+import '../deposit/deposit_currency_view.dart';
+import '../goals/goal_detail_view.dart';
+import '../goals/goals_viewmodel.dart';
+import '../notifications/notifications_view.dart';
+import '../withdraw/withdraw_naira_view.dart';
+import 'balance_overview_view.dart';
 import 'dashboard_viewmodel.dart';
 
 class DashboardView extends StackedView<DashboardViewModel> {
-DashboardView({Key? key}) : super(key: key);
+  final VoidCallback? onViewGoals;
+  final VoidCallback? onOpenProfile;
+  const DashboardView({super.key, this.onViewGoals, this.onOpenProfile});
 
   @override
-  Widget builder(BuildContext context, DashboardViewModel viewModel, Widget? child) {
-    return Scaffold(
-      body: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
-        child: _buildBody(context, viewModel),
-      ),
-    );
-  }
+  DashboardViewModel viewModelBuilder(BuildContext context) =>
+      DashboardViewModel();
 
-  Widget _buildBody(BuildContext context, DashboardViewModel viewModel) {
-    return RefreshIndicator(
-      onRefresh: () => viewModel.refreshData(),
-      child: SingleChildScrollView(
-        physics: const AlwaysScrollableScrollPhysics(),
-        // Add extra padding at the bottom so the floating pill bottom nav doesn't cover content
-        padding: const EdgeInsets.only(bottom: 100),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const SizedBox(height: 16),
-            _buildWelcomeHeader(),
-            const SizedBox(height: 24),
-            _buildUnifiedBitcoinBalanceCard(context, viewModel),
-            const SizedBox(height: 20),
-            _buildPromoBanner(),
-            const SizedBox(height: 32),
-            _buildTransactionsSection(context, viewModel),
-          ],
+  @override
+  Widget builder(
+      BuildContext context, DashboardViewModel viewModel, Widget? child) {
+    final bs = context.bsTheme;
+    return Scaffold(
+      backgroundColor: bs.background,
+      body: SafeArea(
+        child: RefreshIndicator(
+          onRefresh: () => viewModel.refreshData(),
+          child: SingleChildScrollView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 110),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _buildWelcomeHeader(context),
+                const SizedBox(height: 20),
+                _CurrencyBalanceCarousel(viewModel: viewModel),
+                const SizedBox(height: 20),
+                _buildQuickActionsSection(context),
+                const SizedBox(height: 24),
+                _buildSavingsGoalsSection(context),
+                const SizedBox(height: 16),
+                _buildWalletReadinessNote(context),
+              ],
+            ),
+          ),
         ),
       ),
     );
   }
 
-  Widget _buildWelcomeHeader() {
+  String _timeGreeting() {
+    final hour = DateTime.now().hour;
+    if (hour < 12) return 'Good morning';
+    if (hour < 17) return 'Good afternoon';
+    return 'Good evening';
+  }
+
+  Widget _buildWelcomeHeader(BuildContext context) {
+    final bs = context.bsTheme;
+    final accent = bs.isDark ? AppColors.primaryLight : AppColors.primary;
+
     return ValueListenableBuilder(
       valueListenable: profile,
       builder: (context, currentUser, _) {
-        // Try firstName first, fall back to fullName, then to the part before @ in the email
-        String name = 'Guest';
+        String name = 'Saver';
         if (currentUser.firstName?.isNotEmpty == true) {
           name = currentUser.firstName!;
         } else if (currentUser.username?.isNotEmpty == true) {
@@ -62,24 +81,111 @@ DashboardView({Key? key}) : super(key: key);
         } else if (currentUser.email?.isNotEmpty == true) {
           name = currentUser.email!.split('@').first;
         }
+        final initial = name.isNotEmpty ? name[0].toUpperCase() : 'B';
+        final avatarUrl = currentUser.picture?.url;
 
         return Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text(
-              "Hi, $name 👋",
-              style: GoogleFonts.redHatDisplay(
-                color: Colors.white,
-                fontSize: 20,
-                fontWeight: FontWeight.w700,
+            GestureDetector(
+              onTap: onOpenProfile,
+              child: Container(
+                width: 46,
+                height: 46,
+                decoration: BoxDecoration(
+                  color: accent.withValues(alpha: 0.14),
+                  shape: BoxShape.circle,
+                  border: Border.all(color: accent.withValues(alpha: 0.35)),
+                ),
+                clipBehavior: Clip.antiAlias,
+                child: (avatarUrl != null && avatarUrl.isNotEmpty)
+                    ? Image.network(
+                        avatarUrl,
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, __, ___) => Center(
+                          child: Text(
+                            initial,
+                            style: GoogleFonts.redHatDisplay(
+                              color: accent,
+                              fontSize: 18,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                      )
+                    : Center(
+                        child: Text(
+                          initial,
+                          style: GoogleFonts.redHatDisplay(
+                            color: accent,
+                            fontSize: 18,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
               ),
             ),
-            Row(
-              children: [
-                _buildCircularIconButton(Icons.search_rounded),
-                const SizedBox(width: 12),
-                _buildCircularIconButton(Icons.notifications_rounded),
-              ],
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    '${_timeGreeting()}, $name 👋',
+                    style: AppTextStyles.heading3(color: bs.textPrimary)
+                        .copyWith(fontSize: 17, fontWeight: FontWeight.w700),
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    'Ready to grow your savings?',
+                    style: AppTextStyles.caption(color: bs.textSecondary),
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ],
+              ),
+            ),
+            ValueListenableBuilder<List<AppNotificationItem>>(
+              valueListenable: NotificationsService.instance.notifications,
+              builder: (context, items, _) {
+                final hasUnread = items.any((n) => !n.isRead);
+                return Container(
+                  decoration: BoxDecoration(
+                    color: bs.surface,
+                    shape: BoxShape.circle,
+                    border: Border.all(color: bs.border),
+                  ),
+                  child: IconButton(
+                    onPressed: () {
+                      Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) => const NotificationsView(),
+                        ),
+                      );
+                    },
+                    icon: Stack(
+                      clipBehavior: Clip.none,
+                      children: [
+                        Icon(Icons.notifications_none_rounded,
+                            color: bs.textPrimary, size: 22),
+                        if (hasUnread)
+                          Positioned(
+                            right: 0,
+                            top: 0,
+                            child: Container(
+                              width: 8,
+                              height: 8,
+                              decoration: const BoxDecoration(
+                                color: AppColors.primaryLight,
+                                shape: BoxShape.circle,
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                    tooltip: 'Notifications',
+                  ),
+                );
+              },
             ),
           ],
         );
@@ -87,298 +193,427 @@ DashboardView({Key? key}) : super(key: key);
     );
   }
 
-  Widget _buildCircularIconButton(IconData icon) {
-    return Container(
-      width: 40,
-      height: 40,
-      decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.08),
-        shape: BoxShape.circle,
-      ),
-      child: Icon(
-        icon,
-        color: Colors.white,
-        size: 20,
-      ),
-    );
-  }
+  Widget _buildQuickActionsSection(BuildContext context) {
+    final bs = context.bsTheme;
+    final accent = bs.isDark ? AppColors.primaryLight : AppColors.primary;
 
-  Widget _buildUnifiedBitcoinBalanceCard(BuildContext context, DashboardViewModel viewModel) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(20),
-      // Dark rounded glassy rectangle
-      decoration: BoxDecoration(
-        color: const Color(0xFF1C1A22), 
-        borderRadius: BorderRadius.circular(24),
-      ),
-      child: Stack(
-        children: [
-          // Background Icon watermark
-          Positioned(
-            right: -10,
-            bottom: 20,
-            child: Opacity(
-              opacity: 0.03,
-              child: Icon(Icons.shopping_bag, size: 140, color: Colors.white),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Quick Actions',
+          style: AppTextStyles.heading3(color: bs.textPrimary),
+        ),
+        const SizedBox(height: 12),
+        Row(
+          children: [
+            _QuickActionTile(
+              icon: Icons.add_rounded,
+              label: 'Deposit',
+              color: accent,
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const DepositCurrencyView()),
+              ),
             ),
-          ),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Flag and Bitcoin pill
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.05),
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(Icons.account_balance_wallet, color: Colors.white70, size: 16),
-                    const SizedBox(width: 8),
-                    Text(
-                      'Naira Wallet',
-                      style: GoogleFonts.redHatDisplay(
-                        color: Colors.white70,
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ],
-                ),
+            const SizedBox(width: 12),
+            _QuickActionTile(
+              icon: Icons.savings_rounded,
+              label: 'Save',
+              color: AppColors.success,
+              onTap: onViewGoals ?? () {},
+            ),
+            const SizedBox(width: 12),
+            _QuickActionTile(
+              icon: Icons.account_balance_rounded,
+              label: 'Withdraw',
+              color: bs.textPrimary,
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const WithdrawNairaView()),
               ),
-              const SizedBox(height: 20),
-              
-              // Account balance text + eye
-              Row(
-                children: [
-                  Text(
-                    'Account balance',
-                    style: GoogleFonts.redHatDisplay(
-                      color: Colors.white.withValues(alpha: 0.9),
-                      fontSize: 16,
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Icon(Icons.remove_red_eye, color: Colors.white.withValues(alpha: 0.6), size: 18),
-                ],
-              ),
-              const SizedBox(height: 8),
-              
-              // Balance amount
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  Text(
-                    '₦ ${viewModel.totalBalance.toStringAsFixed(2)}',
-                    style: GoogleFonts.redHatDisplay(
-                      fontSize: 32,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.white,
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Builder(
-                    builder: (context) {
-                      final isPositive = viewModel.todayChange >= 0;
-                      final sign = isPositive ? '+' : '';
-                      final color = isPositive ? const Color(0xFF4CAF50) : const Color(0xFFE53935);
-                      final bgColor = isPositive ? const Color(0xFF1B4D2E) : const Color(0xFF4D1B1B);
-                      final icon = isPositive ? Icons.arrow_outward_rounded : Icons.arrow_downward_rounded;
-
-                      return Container(
-                        margin: const EdgeInsets.only(bottom: 6),
-                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                        decoration: BoxDecoration(
-                          color: bgColor,
-                          borderRadius: BorderRadius.circular(4),
-                        ),
-                        child: Row(
-                          children: [
-                            Icon(icon, color: color, size: 10),
-                            const SizedBox(width: 4),
-                            Text(
-                              '$sign${viewModel.todayChange.toStringAsFixed(2)}%',
-                              style: GoogleFonts.redHatDisplay(
-                                color: color,
-                                fontSize: 11,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                          ],
-                        ),
-                      );
-                    },
-                  ),
-                ],
-              ),
-              const SizedBox(height: 32),
-              
-              // Action Buttons
-              Row(
-                children: [
-                  Expanded(
-                    child: ElevatedButton.icon(
-                      onPressed: () {
-                         showDialog(
-                          context: context,
-                          builder: (dialogContext) {
-                            final TextEditingController amountController = TextEditingController();
-                            return AlertDialog(
-                              title: Text(
-                                'Add Funds with Paystack',
-                                style: GoogleFonts.redHatDisplay(fontSize: 18, fontWeight: FontWeight.bold),
-                              ),
-                              content: TextField(
-                                controller: amountController,
-                                decoration: const InputDecoration(
-                                  labelText: 'Amount (NGN)',
-                                  prefixText: '₦ ',
-                                  border: OutlineInputBorder(),
-                                ),
-                                keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                              ),
-                              actions: [
-                                TextButton(
-                                  onPressed: () => Navigator.of(dialogContext).pop(),
-                                  child: const Text('Cancel'),
-                                ),
-                                ElevatedButton(
-                                  onPressed: () {
-                                    final amount = double.tryParse(amountController.text);
-                                    if (amount != null && amount > 0) {
-                                      Navigator.of(dialogContext).pop();
-                                      viewModel.initiatePaystackPayment(amount, context);
-                                    }
-                                  },
-                                  style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF6B4EE6), foregroundColor: Colors.white),
-                                  child: const Text('Continue'),
-                                ),
-                              ],
-                            );
-                          },
-                        );
-                      },
-                      icon: const Icon(Icons.add, size: 16),
-                      label: Text(
-                        'Top Up',
-                        style: GoogleFonts.redHatDisplay(fontWeight: FontWeight.w700, fontSize: 13),
-                      ),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF6B4EE6),
-                        foregroundColor: Colors.white,
-                        elevation: 0,
-                        padding: const EdgeInsets.symmetric(vertical: 14),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: OutlinedButton.icon(
-                      onPressed: () {
-                        SaveBitcoinSheet.show(context, viewModel);
-                      },
-                      icon: const Icon(Icons.lock_outline, size: 15),
-                      label: Text(
-                        'Save',
-                        style: GoogleFonts.redHatDisplay(fontWeight: FontWeight.w600, fontSize: 13),
-                      ),
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: Colors.white,
-                        side: const BorderSide(color: Colors.white38, width: 1),
-                        padding: const EdgeInsets.symmetric(vertical: 14),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: ElevatedButton.icon(
-                      onPressed: () {
-                        NostrTransferSheet.show(context, viewModel);
-                      },
-                      icon: const Icon(Icons.bolt, size: 16, color: Colors.orangeAccent),
-                      label: Text(
-                        'Send',
-                        style: GoogleFonts.redHatDisplay(fontWeight: FontWeight.w700, fontSize: 13),
-                      ),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF28243D),
-                        foregroundColor: Colors.white,
-                        elevation: 0,
-                        padding: const EdgeInsets.symmetric(vertical: 14),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                          side: const BorderSide(color: Color(0xFF6B4EE6), width: 1),
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ],
-      ),
+            ),
+          ],
+        ),
+      ],
     );
   }
 
-  Widget _buildPromoBanner() {
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: const Color(0xFF1E1E1E),
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: Row(
-        children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(width: 10, height: 16, color: Colors.white),
-              const SizedBox(width: 4),
-              Container(width: 10, height: 26, color: Colors.blueAccent),
-              const SizedBox(width: 4),
-              Container(width: 10, height: 36, color: Colors.white),
-            ],
-          ),
-          const SizedBox(width: 16),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+  Widget _buildSavingsGoalsSection(BuildContext context) {
+    final bs = context.bsTheme;
+    final accent = bs.isDark ? AppColors.primaryLight : AppColors.primary;
+    final goalsService = locator<GoalsService>();
+    final priceService = locator<BitcoinPriceService>();
+
+    return ValueListenableBuilder<List<BitSaveSavingsGoal>>(
+      valueListenable: goalsService.goals,
+      builder: (context, goals, _) {
+        final ngnRate = priceService.btcPriceNgn.value;
+        final hasRate = ngnRate > 0;
+        final totalAllocatedSats = goals.fold<int>(
+          0,
+          (sum, g) =>
+              sum +
+              ((g.savedAmountDouble > 0 && hasRate)
+                  ? priceService.ngnToSats(g.savedAmountDouble)
+                  : 0),
+        );
+        final estNgn = hasRate ? priceService.satsToNgn(totalAllocatedSats) : null;
+
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text(
-                  'Invite friends and earn \$\$\$!',
-                  style: GoogleFonts.redHatDisplay(
-                    color: Colors.white,
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
-                  ),
+                  'Savings Goals',
+                  style: AppTextStyles.heading3(color: bs.textPrimary),
                 ),
-                const SizedBox(height: 4),
-                Text(
-                  'Refer bitSave to your friends\nand earn rewards',
-                  style: GoogleFonts.redHatDisplay(
-                    color: Colors.white60,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w500,
+                TextButton(
+                  onPressed: onViewGoals,
+                  style: TextButton.styleFrom(
+                    foregroundColor: accent,
+                    minimumSize: const Size(44, 36),
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                  ),
+                  child: Text(
+                    'View All Goals',
+                    style: AppTextStyles.caption(color: accent)
+                        .copyWith(fontWeight: FontWeight.w700),
                   ),
                 ),
               ],
             ),
+            const SizedBox(height: 8),
+            if (goals.isEmpty)
+              BitSaveCard(
+                onTap: onViewGoals,
+                child: Row(
+                  children: [
+                    Container(
+                      width: 46,
+                      height: 46,
+                      decoration: BoxDecoration(
+                        color: accent.withValues(alpha: 0.12),
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      child: Icon(Icons.flag_rounded, color: accent, size: 22),
+                    ),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Start your first Bitcoin goal',
+                            style: AppTextStyles.bodyMedium(
+                                    color: bs.textPrimary)
+                                .copyWith(fontWeight: FontWeight.w700),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            'Save steadily toward rent, emergencies, or long-term milestones.',
+                            style:
+                                AppTextStyles.caption(color: bs.textSecondary),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Icon(Icons.arrow_forward_ios_rounded,
+                        size: 16, color: bs.textMuted),
+                  ],
+                ),
+              )
+            else ...[
+              BitSaveCard(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          '${goals.length} active ${goals.length == 1 ? 'goal' : 'goals'}',
+                          style: AppTextStyles.caption(color: bs.textSecondary),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          BitSaveFormatters.formatBtcFromSats(
+                              totalAllocatedSats),
+                          style: AppTextStyles.heading3(color: bs.textPrimary),
+                        ),
+                      ],
+                    ),
+                    if (estNgn != null)
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 10, vertical: 6),
+                        decoration: BoxDecoration(
+                          color: bs.surfaceElevated,
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: Text(
+                          'Est. ${BitSaveFormatters.formatNgn(estNgn, estimated: true)}',
+                          style: AppTextStyles.caption(
+                                  color: AppColors.bitcoinOrange)
+                              .copyWith(fontWeight: FontWeight.w600),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 10),
+              ...goals.take(2).map(
+                (goal) {
+                  final targetSats = hasRate
+                      ? priceService.ngnToSats(goal.targetAmountDouble)
+                      : 0;
+                  final savedSats = hasRate
+                      ? priceService.ngnToSats(goal.savedAmountDouble)
+                      : 0;
+                  final progress = goal.progressPercent.clamp(0.0, 1.0);
+
+                  return Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: BitSaveCard(
+                      onTap: () => Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) => GoalDetailView(
+                            goal: goal,
+                            goalsViewModel: GoalsViewModel()..init(),
+                          ),
+                        ),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  goal.name,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: AppTextStyles.bodyMedium(
+                                          color: bs.textPrimary)
+                                      .copyWith(fontWeight: FontWeight.w700),
+                                ),
+                              ),
+                              Text(
+                                '${(progress * 100).toStringAsFixed(0)}%',
+                                style: AppTextStyles.caption(color: accent)
+                                    .copyWith(fontWeight: FontWeight.w700),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 6),
+                          Text(
+                            hasRate
+                                ? '${BitSaveFormatters.formatBtcFromSats(savedSats)} of ${BitSaveFormatters.formatBtcFromSats(targetSats)}'
+                                : 'Target ${BitSaveFormatters.formatNgn(goal.targetAmountDouble)}',
+                            style: AppTextStyles.caption(
+                                color: bs.textSecondary),
+                          ),
+                          const SizedBox(height: 8),
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(6),
+                            child: LinearProgressIndicator(
+                              value: progress,
+                              minHeight: 6,
+                              backgroundColor: bs.surfaceElevated,
+                              color: accent,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ],
+          ],
+        );
+      },
+    );
+  }
+
+  Widget _buildWalletReadinessNote(BuildContext context) {
+    final bs = context.bsTheme;
+    final breez = locator<BreezWalletService>();
+    return BitSaveCard(
+      padding: const EdgeInsets.all(14),
+      child: Row(
+        children: [
+          Icon(
+            breez.isSdkLinked
+                ? Icons.verified_user_rounded
+                : Icons.info_outline_rounded,
+            color: breez.isSdkLinked ? AppColors.success : AppColors.warning,
+            size: 20,
           ),
-          const Icon(Icons.arrow_forward_ios_rounded, color: Color(0xFF6B4EE6), size: 16),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(
+              breez.isSdkLinked
+                  ? 'Bitcoin wallet SDK is connected and ready.'
+                  : 'Wallet SDK is awaiting setup. Visit the Wallet tab to review setup & recovery.',
+              style: AppTextStyles.caption(color: bs.textSecondary),
+            ),
+          ),
         ],
       ),
     );
   }
+}
 
-  Widget _buildTransactionsSection(BuildContext context, DashboardViewModel viewModel) {
+class _CurrencyBalanceCarousel extends StatefulWidget {
+  final DashboardViewModel viewModel;
+  const _CurrencyBalanceCarousel({required this.viewModel});
+
+  @override
+  State<_CurrencyBalanceCarousel> createState() =>
+      _CurrencyBalanceCarouselState();
+}
+
+class _CurrencyBalanceCarouselState extends State<_CurrencyBalanceCarousel> {
+  late final PageController _pageController;
+  int _currentPage = 0;
+  bool _hideBalance = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _pageController = PageController(viewportFraction: 1.0);
+  }
+
+  @override
+  void dispose() {
+    _pageController.dispose();
+    super.dispose();
+  }
+
+  void _jumpToCurrency(BalanceCurrency currency) {
+    final index = BalanceCurrency.values.indexOf(currency);
+    if (index >= 0 && _pageController.hasClients) {
+      _pageController.animateToPage(
+        index,
+        duration: const Duration(milliseconds: 280),
+        curve: Curves.easeOutCubic,
+      );
+    }
+    setState(() => _currentPage = index);
+  }
+
+  Future<void> _openOverview() async {
+    final selected = await Navigator.of(context).push<BalanceCurrency>(
+      MaterialPageRoute(
+        builder: (_) => BalanceOverviewView(
+          initialCurrency: BalanceCurrency.values[_currentPage],
+          initialHidden: _hideBalance,
+          onToggleHidden: (val) {
+            if (mounted) setState(() => _hideBalance = val);
+          },
+        ),
+      ),
+    );
+    if (selected != null && mounted) {
+      _jumpToCurrency(selected);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final bs = context.bsTheme;
+    final breez = locator<BreezWalletService>();
+    final priceService = locator<BitcoinPriceService>();
+    final confirmedSats = breez.confirmedSats;
+    final ngnRate = priceService.btcPriceNgn.value;
+    final usdRate = priceService.btcPriceUsd.value;
+    final lastUpdated = priceService.lastUpdated.value;
+
+    final btcVal = confirmedSats / 100000000.0;
+    final estNgn = ngnRate > 0 ? btcVal * ngnRate : null;
+    final estUsd = usdRate > 0 ? btcVal * usdRate : null;
+
+    final rateTimeText = lastUpdated != null
+        ? 'Rate updated ${lastUpdated.hour.toString().padLeft(2, '0')}:${lastUpdated.minute.toString().padLeft(2, '0')}'
+        : 'Exchange rate awaiting sync';
+
+    final cards = [
+      _BalanceCarouselCardData(
+        currency: BalanceCurrency.ngn,
+        badge: 'NGN',
+        symbol: '₦',
+        title: 'Naira Equivalent',
+        value: _hideBalance
+            ? '••••••••'
+            : (estNgn != null
+                ? BitSaveFormatters.formatNgn(estNgn, estimated: true)
+                : 'Rate unavailable'),
+        subtitle: _hideBalance
+            ? 'Balance hidden'
+            : 'Est. from ${BitSaveFormatters.formatSats(confirmedSats)}',
+        footer: rateTimeText,
+        gradientColors: const [Color(0xFF432E9D), Color(0xFF2B1A72)],
+        accentColor: Colors.white,
+      ),
+      _BalanceCarouselCardData(
+        currency: BalanceCurrency.usd,
+        badge: 'USD',
+        symbol: '\$',
+        title: 'US Dollar Equivalent',
+        value: _hideBalance
+            ? '••••••••'
+            : (estUsd != null
+                ? BitSaveFormatters.formatUsd(estUsd, estimated: true)
+                : 'Rate unavailable'),
+        subtitle: _hideBalance
+            ? 'Balance hidden'
+            : (usdRate > 0
+                ? '1 BTC ≈ ${BitSaveFormatters.formatUsd(usdRate)}'
+                : 'USD exchange rate unavailable'),
+        footer: rateTimeText,
+        gradientColors: const [Color(0xFF263B5E), Color(0xFF162238)],
+        accentColor: const Color(0xFF8BE2A8),
+      ),
+      _BalanceCarouselCardData(
+        currency: BalanceCurrency.btc,
+        badge: 'BTC',
+        symbol: '₿',
+        title: 'Bitcoin Balance',
+        value: _hideBalance
+            ? '••••••••'
+            : BitSaveFormatters.formatBtcFromSats(confirmedSats),
+        subtitle: _hideBalance
+            ? 'Balance hidden'
+            : (estNgn != null
+                ? 'Est. ${BitSaveFormatters.formatNgn(estNgn, estimated: true)}'
+                : BitSaveFormatters.formatSats(confirmedSats)),
+        footer: 'Tap card for all currencies',
+        gradientColors: const [Color(0xFF332166), Color(0xFF1D133C)],
+        accentColor: AppColors.bitcoinOrange,
+      ),
+      _BalanceCarouselCardData(
+        currency: BalanceCurrency.sats,
+        badge: 'SATS',
+        symbol: '丰',
+        title: 'Satoshi Balance',
+        value: _hideBalance
+            ? '••••••••'
+            : BitSaveFormatters.formatSats(confirmedSats),
+        subtitle: _hideBalance
+            ? 'Balance hidden'
+            : (estNgn != null
+                ? 'Est. ${BitSaveFormatters.formatNgn(estNgn, estimated: true)}'
+                : BitSaveFormatters.formatBtcFromSats(confirmedSats)),
+        footer: '1 BTC = 100,000,000 sats',
+        gradientColors: const [Color(0xFF2D2554), Color(0xFF191433)],
+        accentColor: AppColors.info,
+      ),
+    ];
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -386,273 +621,285 @@ DashboardView({Key? key}) : super(key: key);
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             Text(
-              'Transactions',
-              style: GoogleFonts.redHatDisplay(
-                fontSize: 20,
-                color: Colors.white,
-                fontWeight: FontWeight.bold,
-              ),
+              'Your Savings Balance',
+              style: AppTextStyles.caption(color: bs.textSecondary)
+                  .copyWith(fontWeight: FontWeight.w600),
             ),
-            InkWell(
-              onTap: () {
-                Navigator.of(context).push(
-                  MaterialPageRoute(
-                    builder: (_) => AllTransactionsView(
-                      transactions: viewModel.transactions,
-                    ),
-                  ),
-                );
-              },
-              child: Text(
-                'See all',
-                style: GoogleFonts.redHatDisplay(
-                  color: const Color(0xFF6B4EE6),
-                  fontSize: 14,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 12),
-        if (viewModel.transactions.isEmpty)
-          _buildEmptyTransactions()
-        else
-          ListView.builder(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            itemCount: viewModel.transactions.length,
-            itemBuilder: (context, index) {
-              final transaction = viewModel.transactions[index];
-              return _buildTransactionItem(transaction);
-            },
-          ),
-      ],
-    );
-  }
-
-  Widget _buildEmptyTransactions() {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.symmetric(vertical: 40),
-      child: Column(
-        children: [
-          Container(
-            width: 64,
-            height: 64,
-            decoration: BoxDecoration(
-              color: const Color(0xFF6B4EE6).withValues(alpha: 0.1),
-              shape: BoxShape.circle,
-            ),
-            child: const Icon(
-              Icons.receipt_long_rounded,
-              size: 32,
-              color: Color(0xFF6B4EE6),
-            ),
-          ),
-          const SizedBox(height: 16),
-          Text(
-            'No transactions yet',
-            style: GoogleFonts.redHatDisplay(
-              fontSize: 16,
-              fontWeight: FontWeight.w600,
-              color: Colors.white70,
-            ),
-          ),
-          const SizedBox(height: 6),
-          Text(
-            'Your activity will show up here.',
-            style: GoogleFonts.redHatDisplay(
-              fontSize: 13,
-              color: Colors.white38,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildTransactionItem(Transaction transaction) {
-    final bool isNegative = transaction.amount < 0;
-    final Color amountColor = isNegative ? const Color(0xFFFF3B30) : const Color(0xFF34C759);
-
-    final String initial = transaction.recipient.isNotEmpty 
-        ? transaction.recipient.substring(0, 1).toUpperCase() 
-        : "U";
-
-    return InkWell(
-      onTap: () => _showTransactionDetails(transaction),
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 12),
-        decoration: BoxDecoration(
-          border: Border(
-            bottom: BorderSide(
-              color: Colors.white.withValues(alpha: 0.05),
-              width: 1,
-            ),
-          ),
-        ),
-        child: Row(
-          children: [
-            // Circular Avatar with small badge
-            Stack(
-              children: [
-                Container(
-                  width: 46,
-                  height: 46,
-                  decoration: const BoxDecoration(
-                    color: Color(0xFF6B4EE6), 
-                    shape: BoxShape.circle,
-                  ),
-                  child: Center(
-                    child: Text(
-                      initial,
-                      style: GoogleFonts.redHatDisplay(
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.white,
-                      ),
-                    ),
-                  ),
-                ),
-                Positioned(
-                  bottom: -2,
-                  right: -2,
-                  child: Container(
-                    width: 18,
-                    height: 18,
-                    decoration: BoxDecoration(
-                      color: isNegative ? const Color(0xFFFF3B30) : const Color(0xFF34C759),
-                      shape: BoxShape.circle,
-                      border: Border.all(color: const Color(0xFF0F0A1E), width: 2),
-                    ),
-                    child: Icon(
-                      isNegative ? Icons.arrow_outward_rounded : Icons.arrow_downward_rounded,
-                      size: 10,
-                      color: Colors.white,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(width: 16),
-            // Details
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+            GestureDetector(
+              onTap: () => setState(() => _hideBalance = !_hideBalance),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text(
-                    isNegative ? 'Sent to ${transaction.recipient}' : 'Received from ${transaction.recipient}',
-                    style: GoogleFonts.redHatDisplay(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w600,
-                      color: Colors.white,
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
+                  Icon(
+                    _hideBalance
+                        ? Icons.visibility_off_rounded
+                        : Icons.visibility_rounded,
+                    size: 16,
+                    color: bs.textSecondary,
                   ),
-                  const SizedBox(height: 4),
+                  const SizedBox(width: 4),
                   Text(
-                    '${transaction.date}, ${transaction.time}',
-                    style: GoogleFonts.redHatDisplay(
-                      fontSize: 12,
-                      color: Colors.white60,
-                    ),
+                    _hideBalance ? 'Show' : 'Hide',
+                    style: AppTextStyles.caption(color: bs.textSecondary)
+                        .copyWith(fontWeight: FontWeight.w600),
                   ),
                 ],
               ),
             ),
-            // Amount
-            Text(
-              '${isNegative ? '-' : '+'}₦${transaction.amount.abs().toStringAsFixed(2)}',
-              style: GoogleFonts.redHatDisplay(
-                fontSize: 15,
-                fontWeight: FontWeight.bold,
-                color: amountColor,
-              ),
-            ),
           ],
         ),
-      ),
+        const SizedBox(height: 10),
+        SizedBox(
+          height: 172,
+          child: PageView.builder(
+            controller: _pageController,
+            itemCount: cards.length,
+            onPageChanged: (index) => setState(() => _currentPage = index),
+            itemBuilder: (context, index) {
+              final card = cards[index];
+              return GestureDetector(
+                onTap: _openOverview,
+                child: Container(
+                  padding: const EdgeInsets.all(20),
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: card.gradientColors,
+                    ),
+                    borderRadius: BorderRadius.circular(24),
+                    boxShadow: [
+                      BoxShadow(
+                        color: card.gradientColors.first.withValues(alpha: 0.28),
+                        blurRadius: 16,
+                        offset: const Offset(0, 8),
+                      ),
+                    ],
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 10, vertical: 5),
+                            decoration: BoxDecoration(
+                              color: Colors.white.withValues(alpha: 0.14),
+                              borderRadius: BorderRadius.circular(20),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(
+                                  card.symbol,
+                                  style: GoogleFonts.redHatDisplay(
+                                    color: card.accentColor,
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                                const SizedBox(width: 6),
+                                Text(
+                                  card.badge,
+                                  style: GoogleFonts.redHatDisplay(
+                                    color: Colors.white,
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                'Overview',
+                                style: GoogleFonts.redHatDisplay(
+                                  color: Colors.white70,
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                              const SizedBox(width: 4),
+                              const Icon(Icons.open_in_new_rounded,
+                                  color: Colors.white70, size: 14),
+                            ],
+                          ),
+                        ],
+                      ),
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            card.title,
+                            style: GoogleFonts.redHatDisplay(
+                              color: Colors.white70,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerLeft,
+                            child: Text(
+                              card.value,
+                              style: GoogleFonts.redHatDisplay(
+                                color: Colors.white,
+                                fontSize: 28,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Flexible(
+                            child: Text(
+                              card.subtitle,
+                              overflow: TextOverflow.ellipsis,
+                              style: GoogleFonts.redHatDisplay(
+                                color: card.accentColor,
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Text(
+                            card.footer,
+                            style: GoogleFonts.redHatDisplay(
+                              color: Colors.white54,
+                              fontSize: 11,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
+        const SizedBox(height: 10),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: List.generate(cards.length, (index) {
+            final active = index == _currentPage;
+            final activeColor =
+                bs.isDark ? AppColors.primaryLight : AppColors.primary;
+            return GestureDetector(
+              onTap: () => _jumpToCurrency(cards[index].currency),
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 200),
+                margin: const EdgeInsets.symmetric(horizontal: 4),
+                width: active ? 20 : 7,
+                height: 7,
+                decoration: BoxDecoration(
+                  color: active ? activeColor : bs.border,
+                  borderRadius: BorderRadius.circular(4),
+                ),
+              ),
+            );
+          }),
+        ),
+      ],
     );
-  }
-
-  void _showTransactionDetails(Transaction transaction) {
-    // Implement transaction details dialog
-  }
-
-  void _showSaveDialog(BuildContext context, DashboardViewModel viewModel) {
-    SaveBitcoinSheet.show(context, viewModel);
-  }
-
-  @override
-  DashboardViewModel viewModelBuilder(BuildContext context) => DashboardViewModel();
-
-  @override
-  void onViewModelReady(DashboardViewModel viewModel) {
-    viewModel.refreshData();
-    super.onViewModelReady(viewModel);
   }
 }
 
-class _AnimatedAccountTabBar extends StatefulWidget {
-  final int currentIndex;
-  final Function(int) onTabChanged;
-  final double borderRadius;
+class _BalanceCarouselCardData {
+  final BalanceCurrency currency;
+  final String badge;
+  final String symbol;
+  final String title;
+  final String value;
+  final String subtitle;
+  final String footer;
+  final List<Color> gradientColors;
+  final Color accentColor;
 
-  const _AnimatedAccountTabBar({
-    required this.currentIndex,
-    required this.onTabChanged,
-    this.borderRadius = 30,
+  const _BalanceCarouselCardData({
+    required this.currency,
+    required this.badge,
+    required this.symbol,
+    required this.title,
+    required this.value,
+    required this.subtitle,
+    required this.footer,
+    required this.gradientColors,
+    required this.accentColor,
+  });
+}
+
+class _QuickActionTile extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final Color color;
+  final VoidCallback onTap;
+
+  const _QuickActionTile({
+    required this.icon,
+    required this.label,
+    required this.color,
+    required this.onTap,
   });
 
   @override
-  State<_AnimatedAccountTabBar> createState() => __AnimatedAccountTabBarState();
-}
-
-class __AnimatedAccountTabBarState extends State<_AnimatedAccountTabBar> {
-  late List<bool> isHoverList = [false, false];
-
-  @override
   Widget build(BuildContext context) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: List.generate(
-        2,
-            (index) {
-          return InkWell(
-            onTap: () {
-              widget.onTabChanged(index);
-            },
-            onHover: (value) {
-              setState(() {
-                isHoverList[index] = value;
-              });
-            },
-            child: AnimatedContainer(
-              height: 40,
-              margin: const EdgeInsets.symmetric(horizontal: 4),
-              padding: const EdgeInsets.symmetric(horizontal: 24),
-              alignment: Alignment.center,
-              duration: const Duration(milliseconds: 400),
-              curve: Curves.easeIn,
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(widget.borderRadius),
-                color: widget.currentIndex == index || isHoverList[index]
-                    ? Theme.of(context).colorScheme.primary
-                    : Colors.grey[300],
-              ),
-              child: Text(
-                ['Fiat Accounts', 'Bitcoin Accounts'][index],
-                style: GoogleFonts.redHatDisplay(
-                  color: widget.currentIndex == index ? Colors.white : Colors.black,
-                  fontWeight: FontWeight.bold,
-                  fontSize: 14,
-                ),
-              ),
+    final bs = context.bsTheme;
+    return Expanded(
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(18),
+          child: Container(
+            padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 6),
+            decoration: BoxDecoration(
+              color: bs.surface,
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(color: bs.border),
+              boxShadow: bs.isDark
+                  ? null
+                  : [
+                      BoxShadow(
+                        color: const Color(0xFF130E29).withValues(alpha: 0.04),
+                        blurRadius: 10,
+                        offset: const Offset(0, 4),
+                      ),
+                    ],
             ),
-          );
-        },
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 42,
+                  height: 42,
+                  decoration: BoxDecoration(
+                    color: color.withValues(alpha: 0.14),
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(icon, color: color, size: 21),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  label,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTextStyles.caption(color: bs.textPrimary)
+                      .copyWith(fontWeight: FontWeight.w600),
+                ),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }

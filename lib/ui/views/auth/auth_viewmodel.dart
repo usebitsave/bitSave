@@ -92,7 +92,7 @@ class AuthViewModel extends BaseViewModel {
   /// Registers a new user via the backend API.
   Future<void> register({
     required String fullName,
-    required String dob,
+    String phone = '',
     required VoidCallback onSuccess,
   }) async {
     setBusy(true);
@@ -119,7 +119,7 @@ class AuthViewModel extends BaseViewModel {
         'password': passwordInput,
       });
 
-      if (resp.isSuccess && resp.data != null && resp.data['token'] != null) {
+      if (resp.isSuccess && resp.data is Map && resp.data['token'] != null) {
         final token = resp.data['token'] as String;
         await _authService.handleAuthSuccess(
           token,
@@ -136,8 +136,9 @@ class AuthViewModel extends BaseViewModel {
         );
       }
     } catch (e) {
+      final errMsg = "Registration failed: $e";
       locator<SnackbarService>().showSnackbar(
-        message: 'Something went wrong. Please try again later.',
+        message: errMsg,
       );
     } finally {
       setBusy(false);
@@ -162,7 +163,7 @@ class AuthViewModel extends BaseViewModel {
         'password': passwordInput,
       });
 
-      if (resp.isSuccess && resp.data != null && resp.data['token'] != null) {
+      if (resp.isSuccess && resp.data is Map && resp.data['token'] != null) {
         final token = resp.data['token'] as String;
         await _authService.handleAuthSuccess(
           token,
@@ -178,7 +179,7 @@ class AuthViewModel extends BaseViewModel {
         locator<SnackbarService>().showSnackbar(message: errMsg);
       }
     } catch (e) {
-      const errMsg = "Something went wrong. Please try again later.";
+      final errMsg = "Login error: $e";
       setError(errMsg);
       locator<SnackbarService>().showSnackbar(message: errMsg);
     } finally {

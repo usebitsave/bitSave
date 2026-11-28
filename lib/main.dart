@@ -1,120 +1,75 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/foundation.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'package:stacked_services/stacked_services.dart';
+import 'package:bitSave/ui/common/app_theme.dart';
+import 'package:bitSave/ui/components/bitsave_components.dart';
 import 'app/app.locator.dart';
 import 'app/app.router.dart';
-import 'package:stacked_services/stacked_services.dart';
-import 'package:bitSave/state.dart';
-import 'package:bitSave/ui/common/app_colors.dart';
-import 'core/utils/local_stotage.dart';
-import 'core/utils/local_store_dir.dart';
+import 'services/connectivity_service.dart';
+import 'services/theme_service.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
   // Register services / locator for use in viewmodels
   setupLocator();
+  await ThemeService.instance.init();
+  await ConnectivityService.instance.init();
 
   runApp(const MyApp());
 }
 
-class MyApp extends StatefulWidget {
-  const MyApp({Key? key}) : super(key: key);
-
-  @override
-  State<MyApp> createState() => _MyAppState();
-}
-
-class _MyAppState extends State<MyApp> {
-  @override
-  void initState() {
-    fetchUiState();
-    super.initState();
-  }
-
-  void fetchUiState() async {
-    String? savedMode =
-    await locator<LocalStorage>().fetch(LocalStorageDir.uiMode);
-    if (savedMode != null) {
-      switch (savedMode) {
-        case "light":
-          uiMode.value = AppUiModes.light;
-          break;
-        case "dark":
-          uiMode.value = AppUiModes.dark;
-      }
-    }
-  }
-
-  BoxDecoration _getBackgroundDecoration(BuildContext context) {
-    final brightness = Theme.of(context).brightness;
-    return brightness == Brightness.dark
-        ? kcGradientDecoration
-        : kcLightBackgroundDecoration;
-  }
+class MyApp extends StatelessWidget {
+  const MyApp({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return ValueListenableBuilder<AppUiModes>(
-      valueListenable: uiMode,
-      builder: (context, value, child) => MaterialApp(
-        title: 'bitSave',
-        theme: _buildLightTheme(),
-        darkTheme: _buildDarkTheme(),
-        themeMode: value == AppUiModes.dark ? ThemeMode.dark : ThemeMode.light,
+    return ValueListenableBuilder<ThemeMode>(
+      valueListenable: ThemeService.instance.themeMode,
+      builder: (context, mode, _) => MaterialApp(
+        title: 'BitSave',
+        theme: BitSaveThemes.light(),
+        darkTheme: BitSaveThemes.dark(),
+        themeMode: mode,
         initialRoute: Routes.startupView,
         onGenerateRoute: StackedRouter().onGenerateRoute,
         navigatorKey: StackedService.navigatorKey,
         debugShowCheckedModeBanner: false,
         navigatorObservers: [StackedService.routeObserver],
         builder: (context, child) {
-          return Container(
-            decoration: _getBackgroundDecoration(context),
-            child: child!,
+          final bsTheme = context.bsTheme;
+          return ColoredBox(
+            color: bsTheme.background,
+            child: Column(
+              children: [
+                ValueListenableBuilder<bool>(
+                  valueListenable: ConnectivityService.instance.isOffline,
+                  builder: (context, offline, _) {
+                    if (!offline) return const SizedBox.shrink();
+                    return Material(
+                      color: bsTheme.background,
+                      child: SafeArea(
+                        bottom: false,
+                        child: Padding(
+                          padding: const EdgeInsets.fromLTRB(12, 6, 12, 4),
+                          child: BitSaveInfoBanner(
+                            message:
+                                'You are offline. Live prices and transactions are paused until connection returns.',
+                            icon: Icons.wifi_off_rounded,
+                            color: AppColors.warning,
+                            actionLabel: 'Retry',
+                            onAction: () =>
+                                ConnectivityService.instance.refresh(),
+                          ),
+                        ),
+                      ),
+                    );
+                  },
+                ),
+                Expanded(child: child!),
+              ],
+            ),
           );
         },
-      ),
-    );
-  }
-
-  ThemeData _buildLightTheme() {
-    return ThemeData.light(useMaterial3: true).copyWith(
-      scaffoldBackgroundColor: Colors.transparent,
-      appBarTheme: AppBarTheme(
-        backgroundColor: kcWhiteColor,
-        elevation: 0,
-        iconTheme: const IconThemeData(color: kcBlackColor),
-        titleTextStyle: GoogleFonts.redHatDisplay(
-          color: kcBlackColor,
-          fontWeight: FontWeight.bold,
-          fontSize: 18,
-        ),
-      ),
-      bottomNavigationBarTheme: BottomNavigationBarThemeData(
-        backgroundColor: kcWhiteColor,
-        selectedItemColor: kcPrimaryColor,
-        unselectedItemColor: Colors.grey,
-      ),
-    );
-  }
-
-  ThemeData _buildDarkTheme() {
-    return ThemeData.dark().copyWith(
-      scaffoldBackgroundColor: Colors.transparent,
-      appBarTheme: AppBarTheme(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        iconTheme: const IconThemeData(color: kcWhiteColor),
-        titleTextStyle: GoogleFonts.redHatDisplay(
-          color: kcWhiteColor,
-          fontWeight: FontWeight.bold,
-          fontSize: 18,
-        ),
-      ),
-      bottomNavigationBarTheme: BottomNavigationBarThemeData(
-        backgroundColor: Colors.transparent,
-        selectedItemColor: kcWhiteColor,
-        unselectedItemColor: kcWhiteColor.withOpacity(0.5),
       ),
     );
   }

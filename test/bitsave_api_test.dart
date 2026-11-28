@@ -6,22 +6,22 @@ import 'package:bitSave/core/network/api_response.dart';
 
 void main() {
   group('AppConfig Tests', () {
-    test('Default environment is staging with correct Base URL', () {
-      expect(AppConfig.environment, Environment.staging);
-      expect(AppConfig.baseUrl, 'https://backend-gadt.onrender.com/api/v1');
+    test('Default environment is development with local port 8000 Base URL', () {
+      expect(AppConfig.environment, Environment.development);
+      expect(AppConfig.baseUrl, contains('8000/api/v1'));
     });
 
     test('Environment can be updated and respects custom base URL', () {
-      AppConfig.setEnvironment(Environment.development);
-      expect(AppConfig.baseUrl, 'http://10.0.2.2:8080/api/v1');
+      AppConfig.setEnvironment(Environment.staging);
+      expect(AppConfig.baseUrl, 'https://backend-gadt.onrender.com/api/v1');
 
       AppConfig.setCustomBaseUrl('https://custom.api.bitsave.io/api/v1');
       expect(AppConfig.baseUrl, 'https://custom.api.bitsave.io/api/v1');
 
       // Reset
       AppConfig.setCustomBaseUrl(null);
-      AppConfig.setEnvironment(Environment.staging);
-      expect(AppConfig.baseUrl, 'https://backend-gadt.onrender.com/api/v1');
+      AppConfig.setEnvironment(Environment.development);
+      expect(AppConfig.baseUrl, contains('8000/api/v1'));
     });
   });
 

@@ -1,21 +1,106 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import 'package:stacked/stacked.dart';
-import 'package:url_launcher/url_launcher.dart';
-
-import '../../../core/data/models/api_models.dart';
-import '../../../services/wallet_service.dart';
 import '../../../app/app.locator.dart';
 import '../../../app/app.logger.dart';
+import '../../../core/data/models/api_models.dart';
+import '../../../services/wallet_service.dart';
+import '../../common/app_theme.dart';
+import '../../components/bitsave_components.dart';
+import '../deposit/deposit_currency_view.dart';
+import 'transaction_detail_view.dart';
 
 // ── ViewModel ────────────────────────────────────────────────────────────────
 class ActivityViewModel extends BaseViewModel {
   final log = getLogger('ActivityViewModel');
   final _walletService = locator<WalletService>();
 
+  static const List<String> filters = [
+    'All',
+    'Deposits',
+    'Bitcoin purchases',
+    'Receives',
+    'Withdrawals',
+    'Savings allocations',
+  ];
+
+  String _selectedFilter = 'All';
+  String get selectedFilter => _selectedFilter;
+
   List<BitSaveTransaction> _transactions = [];
-  List<BitSaveTransaction> get transactions => _transactions;
+  List<BitSaveTransaction> get allTransactions => _transactions;
+
+  List<BitSaveTransaction> get transactions {
+    if (_selectedFilter == 'All') return _transactions;
+    return _transactions.where((tx) {
+      final t = tx.type.toUpperCase();
+      switch (_selectedFilter) {
+        case 'Deposits':
+          return t == 'DEPOSIT' || t == 'NGN_DEPOSIT';
+        case 'Bitcoin purchases':
+          return t == 'BUY' ||
+              t == 'PURCHASE' ||
+              t == 'CONVERSION' ||
+              t == 'SAVINGS';
+        case 'Receives':
+          return t == 'RECEIVE' || t == 'INCOMING';
+        case 'Withdrawals':
+          return t == 'WITHDRAWAL';
+        case 'Savings allocations':
+          return (tx.goalId != null && tx.goalId!.isNotEmpty) ||
+              t == 'GOAL_ALLOCATION';
+        default:
+          return true;
+      }
+    }).toList();
+  }
+
+  double get totalDepositsNgn {
+    return _transactions
+        .where((tx) {
+          final t = tx.type.toUpperCase();
+          return (t == 'DEPOSIT' || t == 'NGN_DEPOSIT') &&
+              tx.status.toLowerCase() == 'completed';
+        })
+        .fold(0.0, (sum, tx) => sum + (double.tryParse(tx.fiatAmount) ?? 0.0));
+  }
+
+  int get totalReceivedSats {
+    return _transactions
+        .where((tx) {
+          final t = tx.type.toUpperCase();
+          return (t == 'RECEIVE' ||
+                  t == 'INCOMING' ||
+                  t == 'BUY' ||
+                  t == 'PURCHASE' ||
+                  t == 'CONVERSION') &&
+              tx.status.toLowerCase() == 'completed';
+        })
+        .fold(0, (sum, tx) => sum + tx.btcAmountSats);
+  }
+
+  int get totalSentSats {
+    return _transactions
+        .where((tx) {
+          final t = tx.type.toUpperCase();
+          return (t == 'SEND' || t == 'TRANSFER' || t == 'NOSTR_TRANSFER') &&
+              tx.status.toLowerCase() == 'completed';
+        })
+        .fold(0, (sum, tx) => sum + tx.btcAmountSats);
+  }
+
+  double get totalWithdrawalsNgn {
+    return _transactions
+        .where((tx) =>
+            tx.type.toUpperCase() == 'WITHDRAWAL' &&
+            tx.status.toLowerCase() == 'completed')
+        .fold(0.0, (sum, tx) => sum + (double.tryParse(tx.fiatAmount) ?? 0.0));
+  }
+
+  void setFilter(String filter) {
+    _selectedFilter = filter;
+    rebuildUi();
+  }
 
   String? _errorMessage;
   String? get errorMessage => _errorMessage;
@@ -35,66 +120,62 @@ class ActivityViewModel extends BaseViewModel {
 
   Future<void> refresh() => init();
 
-  /// Human-readable transaction type label
   String typeLabel(BitSaveTransaction tx) {
     switch (tx.type.toUpperCase()) {
       case 'DEPOSIT':
-        return 'Deposit';
-      case 'WITHDRAWAL':
-        return 'Withdrawal';
+      case 'NGN_DEPOSIT':
+        return 'Naira Deposit';
+      case 'BUY':
+      case 'PURCHASE':
       case 'SAVINGS':
-        return 'Bitcoin Savings';
       case 'CONVERSION':
-        return 'Conversion';
+        return 'Bitcoin Purchase';
+      case 'RECEIVE':
+      case 'INCOMING':
+        return 'Bitcoin Received';
+      case 'SEND':
+      case 'TRANSFER':
+      case 'NOSTR_TRANSFER':
+        return 'Bitcoin Sent';
+      case 'SELL':
+        return 'Bitcoin Sold';
+      case 'WITHDRAWAL':
+        return 'Naira Withdrawal';
+      case 'GOAL_ALLOCATION':
+        return 'Goal Allocation';
       default:
         return tx.type.isEmpty ? 'Transaction' : tx.type;
     }
   }
 
-  /// Whether the transaction reduces the user's NGN balance
   bool isDebit(BitSaveTransaction tx) {
-    return tx.type.toUpperCase() == 'WITHDRAWAL' ||
-        tx.type.toUpperCase() == 'SAVINGS';
+    final t = tx.type.toUpperCase();
+    return t == 'WITHDRAWAL' || t == 'SEND' || t == 'TRANSFER' || t == 'SELL';
   }
 
-  /// Status colour
-  Color statusColor(String status) {
-    switch (status.toLowerCase()) {
-      case 'completed':
-        return const Color(0xFF34C759);
-      case 'pending':
-      case 'awaiting_payment':
-      case 'bitcoin_pending':
-        return const Color(0xFFFFCC00);
-      case 'failed':
-      case 'cancelled':
-        return const Color(0xFFFF3B30);
+  IconData typeIcon(BitSaveTransaction tx) {
+    switch (tx.type.toUpperCase()) {
+      case 'DEPOSIT':
+      case 'NGN_DEPOSIT':
+        return Icons.add_circle_outline_rounded;
+      case 'BUY':
+      case 'PURCHASE':
+      case 'SAVINGS':
+      case 'CONVERSION':
+        return Icons.currency_bitcoin_rounded;
+      case 'RECEIVE':
+      case 'INCOMING':
+        return Icons.arrow_downward_rounded;
+      case 'SEND':
+      case 'TRANSFER':
+      case 'NOSTR_TRANSFER':
+        return Icons.arrow_upward_rounded;
+      case 'WITHDRAWAL':
+        return Icons.account_balance_outlined;
+      case 'GOAL_ALLOCATION':
+        return Icons.savings_outlined;
       default:
-        return Colors.white54;
-    }
-  }
-
-  /// Friendly status label
-  String statusLabel(String status) {
-    switch (status.toLowerCase()) {
-      case 'completed':
-        return 'Completed';
-      case 'pending':
-        return 'Pending';
-      case 'awaiting_payment':
-        return 'Awaiting Payment';
-      case 'bitcoin_pending':
-        return 'BTC Pending';
-      case 'payment_received':
-        return 'Payment Received';
-      case 'conversion_pending':
-        return 'Converting';
-      case 'failed':
-        return 'Failed';
-      case 'cancelled':
-        return 'Cancelled';
-      default:
-        return status.isEmpty ? 'Unknown' : status;
+        return Icons.swap_horiz_rounded;
     }
   }
 
@@ -105,14 +186,7 @@ class ActivityViewModel extends BaseViewModel {
 
   String formatNgn(String amount) {
     final value = double.tryParse(amount) ?? 0.0;
-    final formatter = NumberFormat('#,##0.00', 'en_US');
-    return '₦${formatter.format(value)}';
-  }
-
-  String formatSats(int sats) {
-    if (sats == 0) return '—';
-    final formatter = NumberFormat('#,###', 'en_US');
-    return '${formatter.format(sats)} sats';
+    return BitSaveFormatters.formatNgn(value);
   }
 }
 
@@ -121,330 +195,194 @@ class ActivityView extends StackedView<ActivityViewModel> {
   const ActivityView({super.key});
 
   @override
-  ActivityViewModel viewModelBuilder(BuildContext context) => ActivityViewModel();
+  ActivityViewModel viewModelBuilder(BuildContext context) =>
+      ActivityViewModel();
 
   @override
   void onViewModelReady(ActivityViewModel viewModel) => viewModel.init();
 
   @override
-  Widget builder(BuildContext context, ActivityViewModel viewModel, Widget? child) {
+  Widget builder(
+      BuildContext context, ActivityViewModel viewModel, Widget? child) {
+    final bs = context.bsTheme;
+    final accent = bs.isDark ? AppColors.primaryLight : AppColors.primary;
+
     return Scaffold(
-      backgroundColor: const Color(0xFF0F0A1E),
-      body: RefreshIndicator(
-        onRefresh: viewModel.refresh,
-        color: const Color(0xFF6B4EE6),
-        child: CustomScrollView(
-          slivers: [
-            _buildAppBar(),
-            if (viewModel.isBusy)
-              const SliverFillRemaining(
-                child: Center(
-                  child: CircularProgressIndicator(color: Color(0xFF6B4EE6)),
-                ),
-              )
-            else if (viewModel.errorMessage != null)
-              SliverFillRemaining(
-                child: _ErrorState(message: viewModel.errorMessage!),
-              )
-            else if (viewModel.transactions.isEmpty)
-              const SliverFillRemaining(child: _EmptyState())
-            else
-              SliverPadding(
-                padding: const EdgeInsets.fromLTRB(20, 0, 20, 100),
-                sliver: SliverList(
-                  delegate: SliverChildBuilderDelegate(
-                    (ctx, i) => _TransactionTile(
-                      tx: viewModel.transactions[i],
-                      viewModel: viewModel,
-                    ),
-                    childCount: viewModel.transactions.length,
+      backgroundColor: bs.background,
+      body: SafeArea(
+        child: RefreshIndicator(
+          onRefresh: viewModel.refresh,
+          color: accent,
+          child: CustomScrollView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            slivers: [
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Activity',
+                        style: AppTextStyles.heading1(color: bs.textPrimary)
+                            .copyWith(fontSize: 24),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        'Keep track of your money and Bitcoin movements.',
+                        style: AppTextStyles.caption(color: bs.textSecondary),
+                      ),
+                    ],
                   ),
                 ),
               ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  SliverAppBar _buildAppBar() {
-    return SliverAppBar(
-      backgroundColor: const Color(0xFF0F0A1E),
-      elevation: 0,
-      pinned: true,
-      expandedHeight: 110,
-      flexibleSpace: FlexibleSpaceBar(
-        titlePadding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
-        title: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Activity',
-              style: GoogleFonts.redHatDisplay(
-                color: Colors.white,
-                fontSize: 22,
-                fontWeight: FontWeight.bold,
+              if (!viewModel.isBusy && viewModel.allTransactions.isNotEmpty)
+                SliverToBoxAdapter(
+                  child: _ActivitySummaryStrip(viewModel: viewModel),
+                ),
+              SliverToBoxAdapter(
+                child: SizedBox(
+                  height: 46,
+                  child: ListView.separated(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    scrollDirection: Axis.horizontal,
+                    itemCount: ActivityViewModel.filters.length,
+                    separatorBuilder: (_, __) => const SizedBox(width: 8),
+                    itemBuilder: (ctx, idx) {
+                      final f = ActivityViewModel.filters[idx];
+                      final selected = viewModel.selectedFilter == f;
+                      return ChoiceChip(
+                        label: Text(f),
+                        selected: selected,
+                        onSelected: (_) => viewModel.setFilter(f),
+                        backgroundColor: bs.chipBackground,
+                        selectedColor: accent,
+                        side: BorderSide(color: selected ? accent : bs.border),
+                        labelStyle: AppTextStyles.caption(
+                          color: selected ? Colors.white : bs.textSecondary,
+                        ).copyWith(fontWeight: FontWeight.w600),
+                      );
+                    },
+                  ),
+                ),
               ),
-            ),
-            Text(
-              'All your transactions',
-              style: GoogleFonts.redHatDisplay(
-                color: Colors.white54,
-                fontSize: 12,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-// ── Transaction Tile ──────────────────────────────────────────────────────────
-class _TransactionTile extends StatelessWidget {
-  final BitSaveTransaction tx;
-  final ActivityViewModel viewModel;
-  const _TransactionTile({required this.tx, required this.viewModel});
-
-  @override
-  Widget build(BuildContext context) {
-    final debit = viewModel.isDebit(tx);
-    final amountColor =
-        debit ? const Color(0xFFFF3B30) : const Color(0xFF34C759);
-    final statusCol = viewModel.statusColor(tx.status);
-
-    return InkWell(
-      onTap: () => _showDetails(context),
-      borderRadius: BorderRadius.circular(16),
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 4),
-        decoration: BoxDecoration(
-          border: Border(
-            bottom: BorderSide(
-              color: Colors.white.withValues(alpha: 0.06),
-              width: 1,
-            ),
+              const SliverToBoxAdapter(child: SizedBox(height: 12)),
+              if (viewModel.isBusy)
+                const SliverPadding(
+                  padding: EdgeInsets.fromLTRB(16, 0, 16, 110),
+                  sliver: SliverToBoxAdapter(child: _ActivitySkeletonList()),
+                )
+              else if (viewModel.errorMessage != null)
+                SliverFillRemaining(
+                  hasScrollBody: false,
+                  child: Padding(
+                    padding: const EdgeInsets.only(bottom: 90),
+                    child: BitSaveStatePlaceholder(
+                      icon: Icons.cloud_off_rounded,
+                      iconColor: AppColors.warning,
+                      title: 'Unable to load activity',
+                      subtitle: viewModel.errorMessage!,
+                      actionLabel: 'Retry',
+                      onAction: viewModel.refresh,
+                    ),
+                  ),
+                )
+              else if (viewModel.transactions.isEmpty)
+                const SliverToBoxAdapter(child: _EmptyState())
+              else
+                SliverPadding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 115),
+                  sliver: SliverList(
+                    delegate: SliverChildBuilderDelegate(
+                      (ctx, i) => _TransactionTile(
+                        tx: viewModel.transactions[i],
+                        viewModel: viewModel,
+                      ),
+                      childCount: viewModel.transactions.length,
+                    ),
+                  ),
+                ),
+            ],
           ),
         ),
-        child: Row(
-          children: [
-            // Icon
-            Container(
-              width: 46,
-              height: 46,
-              decoration: BoxDecoration(
-                color: debit
-                    ? const Color(0xFFFF3B30).withValues(alpha: 0.15)
-                    : const Color(0xFF6B4EE6).withValues(alpha: 0.15),
-                shape: BoxShape.circle,
-              ),
-              child: Icon(
-                debit ? Icons.arrow_upward_rounded : Icons.arrow_downward_rounded,
-                color: debit ? const Color(0xFFFF3B30) : const Color(0xFF6B4EE6),
-                size: 22,
-              ),
-            ),
-            const SizedBox(width: 14),
-            // Label + date
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    viewModel.typeLabel(tx),
-                    style: GoogleFonts.redHatDisplay(
-                      color: Colors.white,
-                      fontSize: 15,
-                      fontWeight: FontWeight.w600,
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  const SizedBox(height: 3),
-                  Text(
-                    viewModel.formatDate(tx.createdAt),
-                    style: GoogleFonts.redHatDisplay(
-                      color: Colors.white54,
-                      fontSize: 12,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            // Amount + status
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                Text(
-                  '${debit ? '-' : '+'}${viewModel.formatNgn(tx.fiatAmount)}',
-                  style: GoogleFonts.redHatDisplay(
-                    color: amountColor,
-                    fontSize: 14,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                  decoration: BoxDecoration(
-                    color: statusCol.withValues(alpha: 0.15),
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  child: Text(
-                    viewModel.statusLabel(tx.status),
-                    style: GoogleFonts.redHatDisplay(
-                      color: statusCol,
-                      fontSize: 11,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
       ),
-    );
-  }
-
-  void _showDetails(BuildContext context) {
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: const Color(0xFF1C1A22),
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      isScrollControlled: true,
-      builder: (_) => _TransactionDetailSheet(tx: tx, viewModel: viewModel),
     );
   }
 }
 
-// ── Transaction Detail Sheet ──────────────────────────────────────────────────
-class _TransactionDetailSheet extends StatelessWidget {
-  final BitSaveTransaction tx;
+class _ActivitySummaryStrip extends StatelessWidget {
   final ActivityViewModel viewModel;
-  const _TransactionDetailSheet({required this.tx, required this.viewModel});
+  const _ActivitySummaryStrip({required this.viewModel});
 
   @override
   Widget build(BuildContext context) {
-    final debit = viewModel.isDebit(tx);
-    final amountColor =
-        debit ? const Color(0xFFFF3B30) : const Color(0xFF34C759);
-
-    return DraggableScrollableSheet(
-      expand: false,
-      initialChildSize: 0.6,
-      maxChildSize: 0.85,
-      builder: (context, scrollController) => SingleChildScrollView(
-        controller: scrollController,
-        padding: const EdgeInsets.fromLTRB(24, 12, 24, 40),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // Handle
-            Center(
-              child: Container(
-                width: 40,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: Colors.white24,
-                  borderRadius: BorderRadius.circular(2),
-                ),
-              ),
-            ),
-            const SizedBox(height: 24),
-            // Header
-            Text(
-              viewModel.typeLabel(tx),
-              style: GoogleFonts.redHatDisplay(
-                color: Colors.white,
-                fontSize: 20,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              '${debit ? '-' : '+'}${viewModel.formatNgn(tx.fiatAmount)}',
-              style: GoogleFonts.redHatDisplay(
-                color: amountColor,
-                fontSize: 32,
-                fontWeight: FontWeight.w800,
-              ),
-            ),
-            if (tx.btcAmountSats > 0) ...[
-              const SizedBox(height: 4),
-              Text(
-                viewModel.formatSats(tx.btcAmountSats),
-                style: GoogleFonts.redHatDisplay(
-                  color: Colors.white60,
-                  fontSize: 15,
-                ),
-              ),
-            ],
-            const SizedBox(height: 28),
-            _divider(),
-            _row('Status', viewModel.statusLabel(tx.status),
-                color: viewModel.statusColor(tx.status)),
-            _divider(),
-            _row('Date', viewModel.formatDate(tx.createdAt)),
-            _divider(),
-            if (tx.provider.isNotEmpty) ...[
-              _row('Provider', tx.provider),
-              _divider(),
-            ],
-            if (tx.providerTransactionId.isNotEmpty) ...[
-              _row('Reference', tx.providerTransactionId),
-              _divider(),
-            ],
-            if (tx.idempotencyKey != null &&
-                tx.idempotencyKey!.isNotEmpty) ...[
-              _row('Idempotency Key', tx.idempotencyKey!),
-              _divider(),
-            ],
-            if (tx.goalId != null && tx.goalId!.isNotEmpty) ...[
-              _row('Goal ID', tx.goalId!),
-              _divider(),
-            ],
-            _row('Transaction ID', tx.id),
-            const SizedBox(height: 24),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _divider() => Divider(color: Colors.white.withValues(alpha: 0.07));
-
-  Widget _row(String label, String value, {Color? color}) {
+    final bs = context.bsTheme;
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 12),
-      child: Row(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+      child: SizedBox(
+        height: 76,
+        child: ListView(
+          scrollDirection: Axis.horizontal,
+          children: [
+            _SummaryStatCard(
+              label: 'Deposits',
+              value: BitSaveFormatters.formatNgn(viewModel.totalDepositsNgn),
+              color: AppColors.success,
+              bs: bs,
+            ),
+            const SizedBox(width: 10),
+            _SummaryStatCard(
+              label: 'BTC Received',
+              value: BitSaveFormatters.formatSats(viewModel.totalReceivedSats),
+              color: AppColors.bitcoinOrange,
+              bs: bs,
+            ),
+            const SizedBox(width: 10),
+            _SummaryStatCard(
+              label: 'Withdrawals',
+              value: BitSaveFormatters.formatNgn(viewModel.totalWithdrawalsNgn),
+              color: AppColors.info,
+              bs: bs,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _SummaryStatCard extends StatelessWidget {
+  final String label;
+  final String value;
+  final Color color;
+  final BitSaveThemeColors bs;
+
+  const _SummaryStatCard({
+    required this.label,
+    required this.value,
+    required this.color,
+    required this.bs,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      decoration: BoxDecoration(
+        color: bs.surface,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: bs.border),
+      ),
+      child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Expanded(
-            flex: 2,
-            child: Text(
-              label,
-              style: GoogleFonts.redHatDisplay(
-                color: Colors.white54,
-                fontSize: 14,
-              ),
-            ),
-          ),
-          Expanded(
-            flex: 3,
-            child: Text(
-              value,
-              textAlign: TextAlign.end,
-              style: GoogleFonts.redHatDisplay(
-                color: color ?? Colors.white,
-                fontSize: 14,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
+          Text(label, style: AppTextStyles.label(color: bs.textMuted)),
+          const SizedBox(height: 4),
+          Text(
+            value,
+            style: AppTextStyles.bodyMedium(color: color)
+                .copyWith(fontWeight: FontWeight.w700),
           ),
         ],
       ),
@@ -452,49 +390,98 @@ class _TransactionDetailSheet extends StatelessWidget {
   }
 }
 
-// ── Empty State ───────────────────────────────────────────────────────────────
-class _EmptyState extends StatelessWidget {
-  const _EmptyState();
+class _ActivitySkeletonList extends StatelessWidget {
+  const _ActivitySkeletonList();
 
   @override
   Widget build(BuildContext context) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(32),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
+    final bs = context.bsTheme;
+    return Column(
+      children: List.generate(
+        5,
+        (_) => Container(
+          height: 68,
+          margin: const EdgeInsets.only(bottom: 10),
+          decoration: BoxDecoration(
+            color: bs.surface,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: bs.border),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _TransactionTile extends StatelessWidget {
+  final BitSaveTransaction tx;
+  final ActivityViewModel viewModel;
+  const _TransactionTile({required this.tx, required this.viewModel});
+
+  @override
+  Widget build(BuildContext context) {
+    final bs = context.bsTheme;
+    final debit = viewModel.isDebit(tx);
+    final amountColor = debit ? AppColors.error : AppColors.success;
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: BitSaveCard(
+        padding: const EdgeInsets.all(14),
+        onTap: () => Navigator.of(context).push(
+          MaterialPageRoute(
+            builder: (_) => TransactionDetailView(transaction: tx),
+          ),
+        ),
+        child: Row(
           children: [
             Container(
-              width: 80,
-              height: 80,
+              width: 42,
+              height: 42,
               decoration: BoxDecoration(
-                color: const Color(0xFF6B4EE6).withValues(alpha: 0.12),
+                color: amountColor.withValues(alpha: 0.14),
                 shape: BoxShape.circle,
               ),
-              child: const Icon(
-                Icons.receipt_long_rounded,
-                size: 40,
-                color: Color(0xFF6B4EE6),
+              child: Icon(
+                viewModel.typeIcon(tx),
+                color: amountColor,
+                size: 20,
               ),
             ),
-            const SizedBox(height: 24),
-            Text(
-              'No transactions yet',
-              style: GoogleFonts.redHatDisplay(
-                fontSize: 18,
-                fontWeight: FontWeight.w700,
-                color: Colors.white,
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    viewModel.typeLabel(tx),
+                    style: AppTextStyles.bodyMedium(color: bs.textPrimary)
+                        .copyWith(fontWeight: FontWeight.w600),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    viewModel.formatDate(tx.createdAt),
+                    style: AppTextStyles.caption(color: bs.textSecondary),
+                  ),
+                ],
               ),
             ),
-            const SizedBox(height: 8),
-            Text(
-              'Make your first Bitcoin saving\nto see activity here.',
-              textAlign: TextAlign.center,
-              style: GoogleFonts.redHatDisplay(
-                fontSize: 14,
-                color: Colors.white54,
-                height: 1.6,
-              ),
+            const SizedBox(width: 8),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Text(
+                  tx.btcAmountSats > 0
+                      ? '${debit ? '-' : '+'}${BitSaveFormatters.formatSats(tx.btcAmountSats)}'
+                      : '${debit ? '-' : '+'}${viewModel.formatNgn(tx.fiatAmount)}',
+                  style: AppTextStyles.bodyMedium(color: amountColor)
+                      .copyWith(fontWeight: FontWeight.w700),
+                ),
+                const SizedBox(height: 4),
+                BitSaveStatusBadge(status: tx.status),
+              ],
             ),
           ],
         ),
@@ -503,27 +490,48 @@ class _EmptyState extends StatelessWidget {
   }
 }
 
-// ── Error State ───────────────────────────────────────────────────────────────
-class _ErrorState extends StatelessWidget {
-  final String message;
-  const _ErrorState({required this.message});
+class _EmptyState extends StatelessWidget {
+  const _EmptyState();
 
   @override
   Widget build(BuildContext context) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(32),
+    final bs = context.bsTheme;
+    final accent = bs.isDark ? AppColors.primaryLight : AppColors.primary;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 24, 20, 110),
+      child: BitSaveCard(
+        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 28),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.cloud_off_rounded,
-                size: 56, color: Colors.white38),
+            Container(
+              width: 64,
+              height: 64,
+              decoration: BoxDecoration(
+                color: accent.withValues(alpha: 0.12),
+                shape: BoxShape.circle,
+              ),
+              child: Icon(Icons.receipt_long_rounded, size: 30, color: accent),
+            ),
             const SizedBox(height: 16),
             Text(
-              message,
+              'No activity yet.',
+              style: AppTextStyles.heading2(color: bs.textPrimary)
+                  .copyWith(fontSize: 18),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              'Your deposits, Bitcoin purchases, sends, receives and savings allocations will appear here.',
               textAlign: TextAlign.center,
-              style: GoogleFonts.redHatDisplay(
-                  color: Colors.white60, fontSize: 15),
+              style: AppTextStyles.body(color: bs.textSecondary),
+            ),
+            const SizedBox(height: 20),
+            BitSavePrimaryButton(
+              label: 'Deposit',
+              icon: Icons.add_rounded,
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const DepositCurrencyView()),
+              ),
             ),
           ],
         ),

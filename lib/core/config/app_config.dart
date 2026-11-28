@@ -1,3 +1,5 @@
+import 'dart:io' show Platform;
+
 enum Environment {
   development,
   staging,
@@ -5,7 +7,7 @@ enum Environment {
 }
 
 class AppConfig {
-  static Environment _environment = Environment.staging;
+  static Environment _environment = Environment.development;
   static String? _customBaseUrl;
 
   static Environment get environment => _environment;
@@ -24,7 +26,7 @@ class AppConfig {
     }
     switch (_environment) {
       case Environment.development:
-        return 'http://10.0.2.2:8080/api/v1'; // Android emulator localhost
+        return Platform.isIOS ? 'http://127.0.0.1:8000/api/v1' : 'http://10.0.2.2:8000/api/v1';
       case Environment.staging:
         return 'https://backend-gadt.onrender.com/api/v1';
       case Environment.production:

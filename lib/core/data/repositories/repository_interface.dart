@@ -43,13 +43,6 @@ abstract class IRepository {
   Future<ApiResponse> logOut();
 
   // --- Supporting/Legacy Methods (retained for backward compatibility) ---
-  Future<ApiResponse> generatePaystackAccessCode({
-    required String email,
-    required int amount,
-    String currency,
-    String reference,
-  });
-
   Future<ApiResponse> updateDeviceId(Map<String, dynamic> req);
 
   Future<ApiResponse> resetPasswordRequest(Map<String, dynamic> req);

@@ -43,16 +43,18 @@ dependencies:
   device_info_plus: ^9.1.2
   package_info_plus: ^8.0.2
   async: ^2.11.0
-  flutter_breez_liquid:
-    git:
-      url: https://github.com/breez/breez-sdk-liquid-flutter
-      ref: v0.12.4
+#  flutter_breez_liquid:
+#    git:
+#      url: https://github.com/breez/breez-sdk-liquid-flutter
+#      ref: v0.12.4
   flutter_secure_storage: ^9.2.2
   bip39: ^1.0.6
-  flutter_rust_bridge: ^2.9.0
+#  flutter_rust_bridge: ^2.9.0
   flutter_local_notifications: ^17.2.2
   flutter_plugin_android_lifecycle: ^2.0.22
   crypto: ^3.0.3
+  mobile_scanner: ^7.5.0
+  connectivity_plus: ^7.3.1
 
 
 
@@ -100,11 +102,11 @@ flutter:
     - assets/animations/
     - assets/icons/
 
-flutter_icons:
+flutter_launcher_icons:
   android: true
   ios: true
   remove_alpha_ios: true
   image_path: "assets/images/bitsaveicon.png"
   android_adaptive_icon:
     foreground_image: "assets/images/bitsaveicon.png"
-    background_color: "#000000"
+    background_color: "#ffffff"

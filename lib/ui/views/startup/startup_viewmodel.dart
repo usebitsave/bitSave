@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
 import 'package:stacked/stacked.dart';
 import 'package:stacked_services/stacked_services.dart';
 
@@ -11,6 +12,7 @@ import '../../../core/utils/local_store_dir.dart';
 import '../../../core/utils/local_stotage.dart';
 import '../../../services/authentication_service.dart';
 import '../../../state.dart';
+import '../../views/auth/welcome_view.dart';
 
 class StartupViewModel extends BaseViewModel {
   final _navigationService = locator<NavigationService>();
@@ -44,7 +46,12 @@ class StartupViewModel extends BaseViewModel {
         userLoggedIn.value = true;
         _navigationService.clearStackAndShow(Routes.homeView);
       } else {
-        _navigationService.clearStackAndShow(Routes.onboardingView);
+        final onboarded = await locator<LocalStorage>().fetch(LocalStorageDir.onboarded);
+        if (onboarded == 'true') {
+          _navigationService.clearTillFirstAndShowView(const WelcomeView());
+        } else {
+          _navigationService.clearStackAndShow(Routes.onboardingView);
+        }
       }
     } catch (e, st) {
       debugPrint('Startup init error: $e\n$st');

@@ -13,7 +13,6 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:dio/dio.dart';
 
 import '../../../state.dart';
-import '../../../core/network/paystack_service.dart';
 import '../../../services/authentication_service.dart';
 import '../../../services/bitcoin_price_service.dart';
 import '../../../services/wallet_service.dart';
@@ -284,69 +283,6 @@ class DashboardViewModel extends BaseViewModel {
       
     } catch (e) {
       log.e('Error adding Naira funds: $e');
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  /// Initialize Paystack payment for adding Naira
-  Future<void> initiatePaystackPayment(double amount, BuildContext context) async {
-    setBusy(true);
-    try {
-      final paystackService = PaystackService();
-      final authService = locator<AuthenticationService>();
-      final email = authService.currentUser?.email ?? 'test@example.com';
-
-      final initData = await paystackService.initializeTransaction(
-        email: email,
-        amount: amount,
-      );
-
-      if (initData != null && initData['authorization_url'] != null) {
-        final url = Uri.parse(initData['authorization_url']);
-        final reference = initData['reference'];
-        log.i('Paystack initialized with reference: $reference');
-
-        if (await canLaunchUrl(url)) {
-          // Launch the payment page
-          await launchUrl(url, mode: LaunchMode.externalApplication);
-          
-          // Note: In a real app with deep linking configured, we would wait for the user 
-          // to return to the app via deep link. Here we'll simulate a mock confirmation dialog.
-          // In production, we'd poll or wait for the webhook/deep link.
-          
-          if (context.mounted) {
-            // Mock success for demonstration since we can't capture the deep link easily here
-            await authService.addFundsToWallet(amount);
-            
-            // Reload the local balance
-            _totalBalance = authService.currentUser?.walletBalanceNGN ?? _totalBalance;
-            
-             final tx = Transaction(
-                recipient: "Paystack Deposit",
-                amount: amount,
-                time: DateTime.now().toString().substring(11, 16),
-                date: "Today",
-              );
-              _transactions.insert(0, tx);
-              await _saveTransactionToFirestore(tx);
-              
-            notifyListeners();
-            log.i('Successfully added ₦$amount via Paystack');
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(content: Text('Funds added successfully! Please wait a moment to see updates.')),
-            );
-          }
-        } else {
-          log.e('Could not launch Paystack URL');
-        }
-      } else {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Failed to initialize Paystack payment. Check API Keys.')),
-        );
-      }
-    } catch (e) {
-      log.e('Error with Paystack payment: $e');
     } finally {
       setBusy(false);
     }

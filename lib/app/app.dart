@@ -13,9 +13,9 @@ import '../ui/views/dashboard/dashboard_view.dart';
 import '../ui/views/home/home_view.dart';
 import '../services/authentication_service.dart';
 import '../services/bitcoin_price_service.dart';
+import '../services/breez_wallet_service.dart';
 import '../services/goals_service.dart';
 import '../services/nostr_bitcoin_service.dart';
-import '../services/wallet_service.dart';
 import '../ui/views/onboarding/onboarding_view.dart';
 import '../ui/views/startup/startup_view.dart';
 // @stacked-import
@@ -51,6 +51,7 @@ import '../ui/views/startup/startup_view.dart';
     LazySingleton(classType: GoalsService),
     LazySingleton(classType: BitcoinPriceService),
     LazySingleton(classType: NostrBitcoinService),
+    LazySingleton(classType: BreezWalletService),
 
     // @stacked-service
   ],

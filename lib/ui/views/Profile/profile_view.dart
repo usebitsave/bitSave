@@ -8,14 +8,16 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../../app/app.locator.dart';
 import '../../../app/app.logger.dart';
 import '../../../app/app.router.dart';
+import '../../../core/data/models/user_model.dart';
 import '../../../core/utils/local_store_dir.dart';
 import '../../../core/utils/local_stotage.dart';
 import '../../../services/authentication_service.dart';
+import '../../../services/theme_service.dart';
 import '../../../state.dart';
-import '../../../core/data/models/user_model.dart';
-import '../../dialogs/bottom_sheets/nostr_transfer_sheet.dart';
-import '../dashboard/dashboard_viewmodel.dart';
+import '../../common/app_theme.dart';
 import '../auth/auth_view.dart';
+import '../wallet/wallet_setup_view.dart';
+import 'profile_sub_views.dart';
 
 // ── ViewModel ────────────────────────────────────────────────────────────────
 class ProfileViewModel extends BaseViewModel {
@@ -27,27 +29,28 @@ class ProfileViewModel extends BaseViewModel {
   String get userEmail =>
       _authService.apiProfile?.email ??
       _authService.currentUser?.email ??
-      '—';
+      'Not set';
 
   String get displayName {
-    final name = _authService.currentUser?.fullName ?? '';
-    if (name.isNotEmpty) return name;
+    final full = _authService.currentUser?.fullName.trim() ?? '';
+    if (full.isNotEmpty) return full;
+    final first = profile.value.firstName?.trim() ?? '';
+    if (first.isNotEmpty) return first;
     final email = userEmail;
-    return email.contains('@') ? email.split('@').first : email;
+    return email.contains('@') ? email.split('@').first : 'BitSave Saver';
   }
 
-  String get memberSince {
-    final dt = _authService.apiProfile?.createdAt ??
-        _authService.currentUser?.createdAt;
-    if (dt == null) return '—';
-    final months = [
-      'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-      'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'
-    ];
-    return '${months[dt.month - 1]} ${dt.year}';
-  }
+  String? get avatarUrl => profile.value.picture?.url;
+
+  bool get isVerified =>
+      profile.value.status == UserStatus.ACTIVE ||
+      profile.value.approvalStatus == ApprovalStatus.APPROVED;
+
+  String get verificationLabel =>
+      isVerified ? 'Verified' : 'Pending Verification';
 
   void copyEmail() {
+    if (userEmail == 'Not set') return;
     Clipboard.setData(ClipboardData(text: userEmail));
     _snackbar.showSnackbar(
       message: 'Email copied to clipboard.',
@@ -109,226 +112,257 @@ class ProfileView extends StackedView<ProfileViewModel> {
   @override
   Widget builder(
       BuildContext context, ProfileViewModel viewModel, Widget? child) {
+    final bs = context.bsTheme;
+    final accent = bs.isDark ? AppColors.primaryLight : AppColors.primary;
+
     return Scaffold(
-      backgroundColor: const Color(0xFF0F0A1E),
+      backgroundColor: bs.background,
       body: SafeArea(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(20, 20, 20, 100),
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 115),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // ── Header ──
-              const SizedBox(height: 12),
               Text(
                 'Profile',
-                style: GoogleFonts.redHatDisplay(
-                  color: Colors.white,
-                  fontSize: 26,
-                  fontWeight: FontWeight.bold,
-                ),
+                style: AppTextStyles.heading1(color: bs.textPrimary)
+                    .copyWith(fontSize: 24),
               ),
-              const SizedBox(height: 28),
+              const SizedBox(height: 16),
 
-              // ── Avatar + Name card ──
-              Container(
-                padding: const EdgeInsets.all(20),
-                decoration: BoxDecoration(
-                  color: const Color(0xFF1C1A22),
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                child: Row(
-                  children: [
-                    Container(
-                      width: 60,
-                      height: 60,
-                      decoration: const BoxDecoration(
-                        color: Color(0xFF6B4EE6),
-                        shape: BoxShape.circle,
-                      ),
-                      child: Center(
-                        child: Text(
-                          viewModel.displayName.isNotEmpty
-                              ? viewModel.displayName[0].toUpperCase()
-                              : 'U',
-                          style: GoogleFonts.redHatDisplay(
-                            color: Colors.white,
-                            fontSize: 24,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 16),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            viewModel.displayName,
-                            style: GoogleFonts.redHatDisplay(
-                              color: Colors.white,
-                              fontSize: 17,
-                              fontWeight: FontWeight.bold,
-                            ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            viewModel.userEmail,
-                            style: GoogleFonts.redHatDisplay(
-                              color: Colors.white60,
-                              fontSize: 13,
-                            ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            'Member since ${viewModel.memberSince}',
-                            style: GoogleFonts.redHatDisplay(
-                              color: Colors.white38,
-                              fontSize: 12,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    IconButton(
-                      icon: const Icon(Icons.copy_rounded,
-                          size: 18, color: Colors.white38),
-                      onPressed: viewModel.copyEmail,
-                      tooltip: 'Copy email',
-                    ),
-                  ],
-                ),
-              ),
-
-              const SizedBox(height: 28),
-
-              // ── Account Settings ──
-              _sectionTitle('Account'),
-              const SizedBox(height: 12),
-              _SettingsCard(items: [
-                _SettingsItem(
-                  icon: Icons.lock_outline_rounded,
-                  label: 'Security',
-                  sublabel: 'Password & PIN settings',
-                  onTap: () => _comingSoon(context),
-                ),
-                _SettingsItem(
-                  icon: Icons.notifications_outlined,
-                  label: 'Notifications',
-                  sublabel: 'Manage alerts and reminders',
-                  onTap: () => _comingSoon(context),
-                ),
-              ]),
-
-              const SizedBox(height: 24),
-
-              // ── Wallet Info ──
-              _sectionTitle('Wallet'),
-              const SizedBox(height: 12),
-              _SettingsCard(items: [
-                _SettingsItem(
-                  icon: Icons.bolt_rounded,
-                  label: 'Nostr & Lightning Transfer',
-                  sublabel: 'Send Bitcoin to any address or Nostr npub',
-                  onTap: () {
-                    final vm = DashboardViewModel();
-                    NostrTransferSheet.show(context, vm);
-                  },
-                ),
-                _SettingsItem(
-                  icon: Icons.currency_bitcoin_rounded,
-                  label: 'Bitcoin Wallet Info',
-                  sublabel: 'Powered by Breez SDK Liquid',
-                  onTap: () => _comingSoon(context),
-                ),
-                _SettingsItem(
-                  icon: Icons.backup_rounded,
-                  label: 'Wallet Backup',
-                  sublabel: 'Keep your recovery phrase safe',
-                  onTap: () => _showWalletBackupInfo(context),
-                ),
-              ]),
-
-              const SizedBox(height: 24),
-
-              // ── Support & Legal ──
-              _sectionTitle('Support & Legal'),
-              const SizedBox(height: 12),
-              _SettingsCard(items: [
-                _SettingsItem(
-                  icon: Icons.help_outline_rounded,
-                  label: 'Help & Support',
-                  sublabel: 'Contact the bitSave team',
-                  onTap: viewModel.launchSupport,
-                ),
-                _SettingsItem(
-                  icon: Icons.privacy_tip_outlined,
-                  label: 'Privacy Policy',
-                  onTap: viewModel.launchPrivacyPolicy,
-                ),
-                _SettingsItem(
-                  icon: Icons.article_outlined,
-                  label: 'Terms of Service',
-                  onTap: viewModel.launchTerms,
-                ),
-              ]),
-
-              const SizedBox(height: 28),
-
-              // ── Logout ──
-              GestureDetector(
-                onTap: viewModel.isBusy ? null : viewModel.logout,
-                child: Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.symmetric(vertical: 18),
-                  decoration: BoxDecoration(
-                    color: Colors.redAccent.withValues(alpha: 0.08),
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(
-                      color: Colors.redAccent.withValues(alpha: 0.35),
-                      width: 1.5,
+              // ── Profile Header (tap anywhere to edit) ──
+              Material(
+                color: Colors.transparent,
+                child: InkWell(
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => const PersonalInfoView(),
                     ),
                   ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      if (viewModel.isBusy)
-                        const SizedBox(
-                          width: 18,
-                          height: 18,
-                          child: CircularProgressIndicator(
-                              strokeWidth: 2, color: Colors.redAccent),
-                        )
-                      else ...[
-                        const Icon(Icons.logout_rounded,
-                            color: Colors.redAccent, size: 20),
-                        const SizedBox(width: 10),
-                        Text(
-                          'Log Out',
-                          style: GoogleFonts.redHatDisplay(
-                            color: Colors.redAccent,
-                            fontSize: 16,
-                            fontWeight: FontWeight.bold,
+                  borderRadius: BorderRadius.circular(20),
+                  child: Container(
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      color: bs.surface,
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(color: bs.border),
+                    ),
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 56,
+                          height: 56,
+                          decoration: BoxDecoration(
+                            color: accent.withValues(alpha: 0.14),
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                              color: accent.withValues(alpha: 0.35),
+                            ),
+                          ),
+                          clipBehavior: Clip.antiAlias,
+                          child: (viewModel.avatarUrl != null &&
+                                  viewModel.avatarUrl!.isNotEmpty)
+                              ? Image.network(
+                                  viewModel.avatarUrl!,
+                                  fit: BoxFit.cover,
+                                  errorBuilder: (_, __, ___) => _InitialAvatar(
+                                    name: viewModel.displayName,
+                                    accent: accent,
+                                  ),
+                                )
+                              : _InitialAvatar(
+                                  name: viewModel.displayName,
+                                  accent: accent,
+                                ),
+                        ),
+                        const SizedBox(width: 14),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                viewModel.displayName,
+                                style: AppTextStyles.heading3(
+                                        color: bs.textPrimary)
+                                    .copyWith(
+                                        fontSize: 17,
+                                        fontWeight: FontWeight.w700),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                viewModel.userEmail,
+                                style: AppTextStyles.caption(
+                                    color: bs.textSecondary),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ],
+                          ),
+                        ),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 10, vertical: 6),
+                          decoration: BoxDecoration(
+                            color: accent.withValues(alpha: 0.10),
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(Icons.edit_outlined,
+                                  size: 14, color: accent),
+                              const SizedBox(width: 4),
+                              Text(
+                                'Edit',
+                                style: AppTextStyles.caption(color: accent)
+                                    .copyWith(fontWeight: FontWeight.w700),
+                              ),
+                            ],
                           ),
                         ),
                       ],
-                    ],
+                    ),
                   ),
                 ),
               ),
 
               const SizedBox(height: 20),
+
+              // ── ACCOUNT ──
+              _sectionTitle(context, 'ACCOUNT'),
+              const SizedBox(height: 8),
+              _SettingsCard(items: [
+                _SettingsItem(
+                  icon: Icons.verified_user_outlined,
+                  label: 'Identity Verification',
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute(
+                        builder: (_) => const KycVerificationView()),
+                  ),
+                ),
+              ]),
+
+              const SizedBox(height: 18),
+
+              // ── SECURITY & WALLET ──
+              _sectionTitle(context, 'SECURITY & WALLET'),
+              const SizedBox(height: 8),
+              _SettingsCard(items: [
+                _SettingsItem(
+                  icon: Icons.lock_outline_rounded,
+                  label: 'Security',
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute(
+                        builder: (_) => const SecuritySettingsView()),
+                  ),
+                ),
+                _SettingsItem(
+                  icon: Icons.backup_rounded,
+                  label: 'Wallet & Recovery',
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute(
+                        builder: (_) => const WalletRecoveryView()),
+                  ),
+                ),
+                _SettingsItem(
+                  icon: Icons.account_balance_outlined,
+                  label: 'Linked Bank Accounts',
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute(
+                        builder: (_) => const LinkedBankAccountsView()),
+                  ),
+                ),
+              ]),
+
+              const SizedBox(height: 18),
+
+              // ── PREFERENCES ──
+              _sectionTitle(context, 'PREFERENCES'),
+              const SizedBox(height: 8),
+              const _AppearanceCard(),
+              const SizedBox(height: 10),
+              _SettingsCard(items: [
+                _SettingsItem(
+                  icon: Icons.notifications_none_rounded,
+                  label: 'Notifications',
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute(
+                        builder: (_) => const NotificationPreferencesView()),
+                  ),
+                ),
+              ]),
+
+              const SizedBox(height: 18),
+
+              // ── SUPPORT ──
+              _sectionTitle(context, 'SUPPORT'),
+              const SizedBox(height: 8),
+              _SettingsCard(items: [
+                _SettingsItem(
+                  icon: Icons.help_outline_rounded,
+                  label: 'Help & Support',
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const HelpSupportView()),
+                  ),
+                ),
+              ]),
+
+              const SizedBox(height: 18),
+
+              // ── LEGAL ──
+              _sectionTitle(context, 'LEGAL'),
+              const SizedBox(height: 8),
+              _SettingsCard(items: [
+                _SettingsItem(
+                  icon: Icons.article_outlined,
+                  label: 'Terms',
+                  onTap: viewModel.launchTerms,
+                ),
+                _SettingsItem(
+                  icon: Icons.privacy_tip_outlined,
+                  label: 'Privacy',
+                  onTap: viewModel.launchPrivacyPolicy,
+                ),
+                _SettingsItem(
+                  icon: Icons.info_outline_rounded,
+                  label: 'About BitSave',
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const LegalAboutView()),
+                  ),
+                ),
+              ]),
+
+              const SizedBox(height: 18),
+
+              // ── ACCOUNT ACTIONS ──
+              _sectionTitle(context, 'ACCOUNT ACTIONS'),
+              const SizedBox(height: 8),
+              _SettingsCard(items: [
+                _SettingsItem(
+                  icon: Icons.logout_rounded,
+                  label: viewModel.isBusy ? 'Logging out...' : 'Log Out',
+                  iconColor: AppColors.error,
+                  textColor: AppColors.error,
+                  onTap: viewModel.isBusy ? () {} : viewModel.logout,
+                ),
+                _SettingsItem(
+                  icon: Icons.person_off_outlined,
+                  label: 'Close Account',
+                  iconColor: AppColors.error,
+                  textColor: AppColors.error,
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const CloseAccountView()),
+                  ),
+                ),
+              ]),
+
+              const SizedBox(height: 18),
               Center(
                 child: Text(
-                  'bitSave v1.0.0 • Hackathon Build',
-                  style: GoogleFonts.redHatDisplay(
-                    color: Colors.white24,
-                    fontSize: 12,
-                  ),
+                  'BitSave v1.0.0',
+                  style: AppTextStyles.caption(color: bs.textMuted),
                 ),
               ),
             ],
@@ -338,72 +372,189 @@ class ProfileView extends StackedView<ProfileViewModel> {
     );
   }
 
-  Widget _sectionTitle(String title) {
-    return Text(
-      title,
-      style: GoogleFonts.redHatDisplay(
-        color: Colors.white60,
-        fontSize: 13,
-        fontWeight: FontWeight.w600,
-        letterSpacing: 0.8,
+  Widget _sectionTitle(BuildContext context, String title) {
+    final bs = context.bsTheme;
+    return Padding(
+      padding: const EdgeInsets.only(left: 4),
+      child: Text(
+        title,
+        style: AppTextStyles.label(color: bs.textMuted).copyWith(
+          fontSize: 11.5,
+          letterSpacing: 0.8,
+        ),
       ),
     );
   }
+}
 
-  void _comingSoon(BuildContext context) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        backgroundColor: const Color(0xFF1C1A22),
-        content: Text(
-          'Coming soon.',
-          style: GoogleFonts.redHatDisplay(color: Colors.white70),
+class _InitialAvatar extends StatelessWidget {
+  final String name;
+  final Color accent;
+  const _InitialAvatar({required this.name, required this.accent});
+
+  @override
+  Widget build(BuildContext context) {
+    final initial = name.isNotEmpty ? name[0].toUpperCase() : 'B';
+    return Center(
+      child: Text(
+        initial,
+        style: GoogleFonts.redHatDisplay(
+          color: accent,
+          fontSize: 23,
+          fontWeight: FontWeight.w700,
         ),
-        duration: const Duration(seconds: 2),
       ),
     );
   }
+}
 
-  void _showWalletBackupInfo(BuildContext context) {
-    showDialog(
-      context: context,
-      builder: (_) => AlertDialog(
-        backgroundColor: const Color(0xFF1C1A22),
-        shape:
-            RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: Text(
-          'Wallet Backup',
-          style: GoogleFonts.redHatDisplay(
-            color: Colors.white,
-            fontWeight: FontWeight.bold,
+/// Inline Appearance selector directly under PREFERENCES (Light / Dark / System).
+class _AppearanceCard extends StatelessWidget {
+  const _AppearanceCard();
+
+  @override
+  Widget build(BuildContext context) {
+    final bs = context.bsTheme;
+    final accent = bs.isDark ? AppColors.primaryLight : AppColors.primary;
+
+    return ValueListenableBuilder<AppThemePreference>(
+      valueListenable: ThemeService.instance.preference,
+      builder: (context, current, _) {
+        return Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: bs.surface,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: bs.border),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Container(
+                    width: 36,
+                    height: 36,
+                    decoration: BoxDecoration(
+                      color: accent.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Icon(Icons.palette_outlined,
+                        color: accent, size: 18),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Appearance',
+                          style: AppTextStyles.bodyMedium(color: bs.textPrimary)
+                              .copyWith(fontWeight: FontWeight.w600),
+                        ),
+                        Text(
+                          ThemeService.instance.preferenceLabel,
+                          style: AppTextStyles.caption(color: bs.textMuted),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  _AppearanceChip(
+                    icon: Icons.light_mode_rounded,
+                    label: 'Light',
+                    selected: current == AppThemePreference.light,
+                    accent: accent,
+                    onTap: () => ThemeService.instance
+                        .setPreference(AppThemePreference.light),
+                  ),
+                  const SizedBox(width: 8),
+                  _AppearanceChip(
+                    icon: Icons.dark_mode_rounded,
+                    label: 'Dark',
+                    selected: current == AppThemePreference.dark,
+                    accent: accent,
+                    onTap: () => ThemeService.instance
+                        .setPreference(AppThemePreference.dark),
+                  ),
+                  const SizedBox(width: 8),
+                  _AppearanceChip(
+                    icon: Icons.brightness_auto_rounded,
+                    label: 'System',
+                    selected: current == AppThemePreference.system,
+                    accent: accent,
+                    onTap: () => ThemeService.instance
+                        .setPreference(AppThemePreference.system),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _AppearanceChip extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final bool selected;
+  final Color accent;
+  final VoidCallback onTap;
+
+  const _AppearanceChip({
+    required this.icon,
+    required this.label,
+    required this.selected,
+    required this.accent,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final bs = context.bsTheme;
+    return Expanded(
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(12),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 160),
+          padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 6),
+          decoration: BoxDecoration(
+            color: selected
+                ? accent.withValues(alpha: 0.14)
+                : bs.surfaceElevated,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(
+              color: selected ? accent : bs.border,
+              width: selected ? 1.5 : 1,
+            ),
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(
+                icon,
+                size: 15,
+                color: selected ? accent : bs.textSecondary,
+              ),
+              const SizedBox(width: 5),
+              Text(
+                label,
+                style: AppTextStyles.caption(
+                  color: selected ? accent : bs.textSecondary,
+                ).copyWith(
+                  fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                ),
+              ),
+            ],
           ),
         ),
-        content: Text(
-          'Your Bitcoin wallet is managed by the Breez SDK Liquid. '
-          'During wallet setup, a 12-word recovery phrase will be generated.\n\n'
-          'Write it down on paper and store it somewhere safe. '
-          'Anyone with this phrase can access your Bitcoin.\n\n'
-          'bitSave does not store or have access to your recovery phrase.',
-          style: GoogleFonts.redHatDisplay(
-            color: Colors.white70,
-            fontSize: 14,
-            height: 1.6,
-          ),
-        ),
-        actions: [
-          ElevatedButton(
-            onPressed: () => Navigator.of(context).pop(),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFF6B4EE6),
-              foregroundColor: Colors.white,
-              shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(10)),
-            ),
-            child: Text(
-              'Got it',
-              style: GoogleFonts.redHatDisplay(fontWeight: FontWeight.bold),
-            ),
-          ),
-        ],
       ),
     );
   }
@@ -416,14 +567,21 @@ class _SettingsCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final bs = context.bsTheme;
+    final defaultAccent = bs.isDark ? AppColors.primaryLight : AppColors.primary;
+
     return Container(
       decoration: BoxDecoration(
-        color: const Color(0xFF1C1A22),
+        color: bs.surface,
         borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: bs.border),
       ),
       child: Column(
         children: List.generate(items.length, (i) {
           final item = items[i];
+          final iconCol = item.iconColor ?? defaultAccent;
+          final labelCol = item.textColor ?? bs.textPrimary;
+
           return Column(
             children: [
               ListTile(
@@ -431,40 +589,33 @@ class _SettingsCard extends StatelessWidget {
                   width: 36,
                   height: 36,
                   decoration: BoxDecoration(
-                    color: const Color(0xFF6B4EE6).withValues(alpha: 0.12),
+                    color: iconCol.withValues(alpha: 0.12),
                     borderRadius: BorderRadius.circular(10),
                   ),
-                  child: Icon(item.icon,
-                      color: const Color(0xFF6B4EE6), size: 18),
+                  child: Icon(item.icon, color: iconCol, size: 18),
                 ),
                 title: Text(
                   item.label,
-                  style: GoogleFonts.redHatDisplay(
-                    color: Colors.white,
-                    fontSize: 15,
-                    fontWeight: FontWeight.w600,
-                  ),
+                  style: AppTextStyles.bodyMedium(color: labelCol)
+                      .copyWith(fontWeight: FontWeight.w600),
                 ),
                 subtitle: item.sublabel != null
                     ? Text(
                         item.sublabel!,
-                        style: GoogleFonts.redHatDisplay(
-                          color: Colors.white38,
-                          fontSize: 12,
-                        ),
+                        style: AppTextStyles.caption(color: bs.textMuted),
                       )
                     : null,
-                trailing: const Icon(Icons.arrow_forward_ios_rounded,
-                    color: Colors.white24, size: 14),
-                onTap: () => item.onTap(),
-                contentPadding: const EdgeInsets.symmetric(
-                    horizontal: 16, vertical: 4),
+                trailing: Icon(Icons.arrow_forward_ios_rounded,
+                    color: bs.textMuted, size: 14),
+                onTap: item.onTap,
+                contentPadding:
+                    const EdgeInsets.symmetric(horizontal: 16, vertical: 3),
               ),
               if (i < items.length - 1)
                 Divider(
-                  color: Colors.white.withValues(alpha: 0.06),
+                  color: bs.border,
                   height: 1,
-                  indent: 68,
+                  indent: 64,
                 ),
             ],
           );
@@ -478,12 +629,16 @@ class _SettingsItem {
   final IconData icon;
   final String label;
   final String? sublabel;
+  final Color? iconColor;
+  final Color? textColor;
   final VoidCallback onTap;
 
   const _SettingsItem({
     required this.icon,
     required this.label,
     this.sublabel,
+    this.iconColor,
+    this.textColor,
     required this.onTap,
   });
 }

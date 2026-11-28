@@ -1,113 +1,109 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:stacked/stacked.dart';
-import '../../common/app_colors.dart';
+import '../../common/app_theme.dart';
 import 'home_viewmodel.dart';
-import '../../../state.dart';
-
 
 class HomeView extends StackedView<HomeViewModel> {
-  const HomeView({Key? key}) : super(key: key);
-
-  @override
-  void onViewModelReady(HomeViewModel viewModel) {
-    uiMode.value = AppUiModes.dark;
-    super.onViewModelReady(viewModel);
-  }
+  const HomeView({super.key});
 
   @override
   Widget builder(BuildContext context, HomeViewModel viewModel, Widget? child) {
-
-    return Container(
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [
-            Color(0xFF3B2490),
-            Color(0xFF0F0A1E),
-          ],
-          stops: [0.0, 0.4],
-        ),
+    final bs = context.bsTheme;
+    return Scaffold(
+      backgroundColor: bs.background,
+      extendBody: true,
+      body: IndexedStack(
+        index: viewModel.selectedIndex,
+        children: viewModel.pages,
       ),
-      child: Scaffold(
-        backgroundColor: Colors.transparent,
-        extendBody: true, // Crucial so content slips under floating nave
-        body: PageView(
-          controller: viewModel.pageController,
-          physics: const NeverScrollableScrollPhysics(),
-          children: viewModel.pages,
-        ),
-        bottomNavigationBar: _buildFloatingBottomBar(viewModel),
-      ),
+      bottomNavigationBar: _buildFloatingBottomBar(context, viewModel),
     );
   }
 
-  Widget _buildFloatingBottomBar(HomeViewModel viewModel) {
-    return Padding(
-      padding: const EdgeInsets.only(left: 16, right: 16, bottom: 24),
-      child: Container(
-        height: 75,
-        decoration: BoxDecoration(
-          color: const Color(0xFF151126), // Dark capsule bg
-          borderRadius: BorderRadius.circular(35),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.5),
-              blurRadius: 10,
-              offset: const Offset(0, 5),
-            ),
-          ],
-        ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-          children: [
-            _buildNavItem(Icons.home_filled, 'Home', 0, viewModel),
-            _buildNavItem(Icons.savings_rounded, 'Goals', 1, viewModel),
-            _buildNavItem(Icons.receipt_long_rounded, 'Activity', 2, viewModel),
-            _buildNavItem(Icons.person_rounded, 'Profile', 3, viewModel),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildNavItem(IconData icon, String label, int index, HomeViewModel viewModel) {
-    final isSelected = viewModel.selectedIndex == index;
-    final color = isSelected ? const Color(0xFF6B4EE6) : Colors.grey.shade500;
-
-    return GestureDetector(
-      onTap: () => viewModel.changeSelectedPage(index),
-      behavior: HitTestBehavior.opaque,
-      child: SizedBox(
-        width: 65,
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(icon, color: color, size: 24),
-            const SizedBox(height: 4),
-            Text(
-              label,
-              style: GoogleFonts.redHatDisplay(
-                fontSize: 10,
-                color: color,
-                fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+  Widget _buildFloatingBottomBar(
+      BuildContext context, HomeViewModel viewModel) {
+    final bs = context.bsTheme;
+    return SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+        child: Container(
+          height: 68,
+          decoration: BoxDecoration(
+            color: bs.navBarBackground,
+            borderRadius: BorderRadius.circular(28),
+            border: Border.all(color: bs.border),
+            boxShadow: [
+              BoxShadow(
+                color: bs.navBarShadow,
+                blurRadius: 16,
+                offset: const Offset(0, 6),
               ),
-            ),
-            if (isSelected) ...[
-              const SizedBox(height: 4),
-              Container(
-                width: 4,
-                height: 4,
-                decoration: BoxDecoration(
+            ],
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+            children: [
+              _buildNavItem(context, Icons.home_rounded, 'Home', 0, viewModel),
+              _buildNavItem(
+                  context, Icons.savings_rounded, 'Save', 1, viewModel),
+              _buildNavItem(
+                  context, Icons.receipt_long_rounded, 'Activity', 2, viewModel),
+              _buildNavItem(context, Icons.account_balance_wallet_rounded,
+                  'Wallet', 3, viewModel),
+              _buildNavItem(
+                  context, Icons.person_rounded, 'Profile', 4, viewModel),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildNavItem(
+    BuildContext context,
+    IconData icon,
+    String label,
+    int index,
+    HomeViewModel viewModel,
+  ) {
+    final bs = context.bsTheme;
+    final isSelected = viewModel.selectedIndex == index;
+    final activeColor = bs.isDark ? AppColors.primaryLight : AppColors.primary;
+    final color = isSelected ? activeColor : bs.textMuted;
+
+    return Expanded(
+      child: GestureDetector(
+        onTap: () => viewModel.changeSelectedPage(index),
+        behavior: HitTestBehavior.opaque,
+        child: SizedBox(
+          height: 56,
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(icon, color: color, size: 23),
+              const SizedBox(height: 3),
+              Text(
+                label,
+                style: GoogleFonts.redHatDisplay(
+                  fontSize: 11,
                   color: color,
-                  shape: BoxShape.circle,
+                  fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
                 ),
               ),
-            ] else ...[
-              const SizedBox(height: 8), // Keep uniform height
-            ]
-          ],
+              const SizedBox(height: 3),
+              AnimatedContainer(
+                duration: const Duration(milliseconds: 180),
+                width: isSelected ? 16 : 0,
+                height: 3,
+                decoration: BoxDecoration(
+                  color: activeColor,
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

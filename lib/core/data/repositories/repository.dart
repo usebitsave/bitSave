@@ -190,46 +190,6 @@ class Repository extends IRepository {
   // ==========================================
 
   @override
-  Future<ApiResponse> generatePaystackAccessCode({
-    required String email,
-    required int amount,
-    String currency = "NGN",
-    String reference = "",
-  }) async {
-    final String apiUrl = "https://api.paystack.co/transaction/initialize";
-
-    try {
-      final dio = Dio();
-      dio.options.headers["Content-Type"] = "application/json";
-
-      final response = await dio.post(apiUrl, data: {
-        "email": email,
-        "amount": amount * 100, // Convert to kobo
-        "currency": currency,
-        "reference": reference.isNotEmpty
-            ? reference
-            : "bitsave_${DateTime.now().millisecondsSinceEpoch}"
-      });
-
-      if (response.statusCode == 200 && response.data['status'] == true) {
-        return ApiResponse(response);
-      } else {
-        return ApiResponse(Response(
-          requestOptions: RequestOptions(path: apiUrl),
-          statusCode: response.statusCode ?? 400,
-          data: {"error": response.data["message"] ?? "Failed to initialize payment"},
-        ));
-      }
-    } catch (e) {
-      return ApiResponse(Response(
-        requestOptions: RequestOptions(path: apiUrl),
-        statusCode: 500,
-        data: {"error": "Failed to generate access code: $e"},
-      ));
-    }
-  }
-
-  @override
   Future<ApiResponse> updateDeviceId(Map<String, dynamic> req) async {
     // Stubbed for mobile device tracking
     return ApiResponse(

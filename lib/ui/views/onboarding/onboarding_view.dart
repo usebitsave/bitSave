@@ -38,24 +38,24 @@ class OnboardingView extends StackedView<OnboardingViewModel> {
                   children: const [
                     OnboardingPageItem(
                       imagePath: 'assets/images/save_smarter_btc.png',
-                      normalText: "Save smarter with ",
+                      normalText: "Save toward goals in ",
                       highlightedText: "Bitcoin.",
                       subtitle:
-                          "Turn your local currency into Bitcoin and build your savings for the long term.",
+                          "Create personal financial goals and build long-term savings consistently.",
                     ),
                     OnboardingPageItem(
                       imagePath: 'assets/images/sats_growth.png',
-                      normalText: "Save Today.\n",
-                      highlightedText: "Grow for Tomorrow.",
+                      normalText: "Fund with Naira.\nTrack in ",
+                      highlightedText: "Sats & NGN.",
                       subtitle:
-                          "Turn your local currency into Bitcoin and build your savings for the long term.",
+                          "Fund your Bitcoin purchases with Naira and view your balance in BTC, sats, and estimated Naira value.",
                     ),
                     OnboardingPageItem(
                       imagePath: 'assets/images/save_smarter_btc.png',
-                      normalText: "Lock & Build\n",
-                      highlightedText: "Your Wealth.",
+                      normalText: "Receive & Send ",
+                      highlightedText: "Bitcoin.",
                       subtitle:
-                          "Secure your assets with confidence and track your portfolio growth effortlessly.",
+                          "Receive and send Bitcoin across Lightning and on-chain networks where supported.",
                     ),
                   ],
                 ),

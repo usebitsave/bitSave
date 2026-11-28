@@ -1,60 +1,67 @@
 import 'package:flutter/material.dart';
 import 'package:stacked/stacked.dart';
-import '../../common/app_colors.dart';
-import '../../components/text_field_widget.dart';
+import '../../common/app_theme.dart';
+import '../../components/bitsave_components.dart';
 import 'auth_viewmodel.dart';
 import 'auth_view.dart';
 
 class ForgotPasswordView extends ViewModelWidget<AuthViewModel> {
   final void Function(AuthType, {String? email}) onSwitch;
-  const ForgotPasswordView({required this.onSwitch, Key? key}) : super(key: key);
+  const ForgotPasswordView({required this.onSwitch, super.key});
 
   @override
   Widget build(BuildContext context, AuthViewModel model) {
-    debugPrint('ForgotPasswordView.build called — model: ${model.hashCode}');
-    return Padding(
-      padding: const EdgeInsets.all(24),
-      // child: Column(
-      //   mainAxisAlignment: MainAxisAlignment.center,
-      //   children: [
-      //     TextFieldWidget(
-      //       hint: 'Enter your email',
-      //       controller: model.emailController,
-      //       inputType: TextInputType.emailAddress,
-      //       onChanged: (_) {},
-      //     ),
-      //     const SizedBox(height: 20),
-      //     ElevatedButton(
-      //       style: ElevatedButton.styleFrom(
-      //         backgroundColor: kcPrimaryColor,
-      //         foregroundColor: kcWhiteColor,
-      //       ),
-      //       onPressed: () async {
-      //         final success = await model.resetForgottenPassword();
-      //
-      //         if (success) {
-      //           await Future.delayed(const Duration(seconds: 2));
-      //           onSwitch(
-      //             AuthType.otpVerify,
-      //             email: model.emailController.text.trim(),
-      //           );
-      //         }
-      //       },
-      //       child: Text(model.isBusy ? 'Sending…' : 'Send Reset Link'),
-      //     ),
-      //     const SizedBox(height: 12),
-      //     TextButton(
-      //       style: TextButton.styleFrom(
-      //         foregroundColor: kcPrimaryColor,
-      //       ),
-      //       onPressed: () => onSwitch(AuthType.login),
-      //       child: const Text('← Back to Login'),
-      //     ),
-      //   ],
-      // ),
+    return Scaffold(
+      backgroundColor: context.bsTheme.background,
+      appBar: BitSaveAppBar(
+        title: 'Forgot Password',
+        onBack: () => onSwitch(AuthType.login),
+      ),
+      body: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.all(AppSpacing.lg),
+          children: [
+            Text('Reset your password', style: AppTextStyles.heading1()),
+            const SizedBox(height: AppSpacing.sm),
+            Text(
+              'Enter the email address associated with your BitSave account.',
+              style: AppTextStyles.body(color: AppColors.textSecondary),
+            ),
+            const SizedBox(height: AppSpacing.base),
+            const BitSaveInfoBanner(
+              message:
+                  'Password recovery is awaiting backend endpoint support (/auth/forgot-password). We will not pretend an email was sent until the endpoint is active.',
+              icon: Icons.info_outline_rounded,
+              color: AppColors.warning,
+            ),
+            const SizedBox(height: AppSpacing.base),
+            BitSaveInputField(
+              controller: model.email,
+              label: 'Email address',
+              hint: 'you@example.com',
+              keyboardType: TextInputType.emailAddress,
+            ),
+            const SizedBox(height: AppSpacing.lg),
+            BitSavePrimaryButton(
+              label: 'Request Reset (Endpoint Pending)',
+              onPressed: () {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text(
+                      'Password recovery endpoint is not yet available on the backend.',
+                    ),
+                  ),
+                );
+              },
+            ),
+            const SizedBox(height: AppSpacing.md),
+            BitSaveSecondaryButton(
+              label: 'Back to Log In',
+              onPressed: () => onSwitch(AuthType.login),
+            ),
+          ],
+        ),
+      ),
     );
-
   }
-
-
 }
