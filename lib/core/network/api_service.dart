@@ -66,6 +66,12 @@ class ApiService {
         ? endpoint
         : (endpoint.startsWith('/') ? endpoint : '/$endpoint');
 
+    // TEMPORARY UI-phase disconnect: local stub responses, no network.
+    // See AppConfig.backendEnabled.
+    if (!AppConfig.backendEnabled) {
+      return _stubResponse(method, formattedEndpoint);
+    }
+
     final headers = <String, dynamic>{
       ..._requestHeaders,
       if (customHeaders != null) ...customHeaders,
@@ -176,6 +182,43 @@ class ApiService {
         ),
       );
     }
+  }
+
+  /// Local success responses used while [AppConfig.backendEnabled] is false.
+  /// Shapes mirror the real endpoints: auth → `{token}`, profile → user map,
+  /// list GETs → `[]`, everything else → `{status: ok}`.
+  Future<ApiResponse> _stubResponse(HttpMethod method, String endpoint) async {
+    await Future.delayed(const Duration(milliseconds: 500));
+    debugPrint('[backend disabled] stubbed ${method.name} $endpoint');
+
+    final dynamic data;
+    if (endpoint.contains(AppConfig.loginEndpoint) ||
+        endpoint.contains(AppConfig.registerEndpoint)) {
+      data = {'token': 'ui-preview-token'};
+    } else if (endpoint.contains(AppConfig.userMeEndpoint)) {
+      final now = DateTime.now().toUtc().toIso8601String();
+      data = {
+        'id': 'local-ui-user',
+        'email': 'demo@bitsave.io',
+        'created_at': now,
+        'updated_at': now,
+      };
+    } else if (method == HttpMethod.get &&
+        (endpoint == AppConfig.walletsEndpoint ||
+            endpoint == AppConfig.goalsEndpoint ||
+            endpoint == AppConfig.transactionsEndpoint)) {
+      data = <dynamic>[];
+    } else {
+      data = {'status': 'ok'};
+    }
+
+    return ApiResponse(
+      Response(
+        statusCode: 200,
+        data: data,
+        requestOptions: RequestOptions(path: endpoint),
+      ),
+    );
   }
 
   Future<String> _getToken() async {

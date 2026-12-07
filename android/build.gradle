@@ -1,5 +1,5 @@
 buildscript {
-    ext.kotlin_version = "2.1.0"
+    ext.kotlin_version = "2.4.20"
     repositories {
         google()
         mavenCentral()
@@ -18,11 +18,12 @@ allprojects {
     }
 }
 
-rootProject.buildDir = '../build'
+// Gradle 9: buildDir setter removed — use layout API (same layout as Flutter template)
+def newBuildDir = rootProject.layout.buildDirectory.dir("../../build").get().asFile
+rootProject.layout.buildDirectory.value(newBuildDir)
 subprojects {
-    project.buildDir = "${rootProject.buildDir}/${project.name}"
-}
-subprojects {
+    def newSubprojectBuildDir = new File(newBuildDir, project.name)
+    project.layout.buildDirectory.value(newSubprojectBuildDir)
     project.evaluationDependsOn(':app')
 }
 
@@ -39,12 +40,12 @@ subprojects {
 // Suppress Kotlin metadata version mismatch warnings
 subprojects {
     tasks.withType(org.jetbrains.kotlin.gradle.tasks.KotlinCompile).configureEach {
-        kotlinOptions {
-            freeCompilerArgs += ["-Xskip-metadata-version-check"]
+        compilerOptions {
+            freeCompilerArgs.add("-Xskip-metadata-version-check")
         }
     }
 }
 
 tasks.register("clean", Delete) {
-    delete rootProject.buildDir
+    delete rootProject.layout.buildDirectory
 }

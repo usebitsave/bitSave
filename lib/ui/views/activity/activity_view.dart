@@ -56,37 +56,31 @@ class ActivityViewModel extends BaseViewModel {
   }
 
   double get totalDepositsNgn {
-    return _transactions
-        .where((tx) {
-          final t = tx.type.toUpperCase();
-          return (t == 'DEPOSIT' || t == 'NGN_DEPOSIT') &&
-              tx.status.toLowerCase() == 'completed';
-        })
-        .fold(0.0, (sum, tx) => sum + (double.tryParse(tx.fiatAmount) ?? 0.0));
+    return _transactions.where((tx) {
+      final t = tx.type.toUpperCase();
+      return (t == 'DEPOSIT' || t == 'NGN_DEPOSIT') &&
+          tx.status.toLowerCase() == 'completed';
+    }).fold(0.0, (sum, tx) => sum + (double.tryParse(tx.fiatAmount) ?? 0.0));
   }
 
   int get totalReceivedSats {
-    return _transactions
-        .where((tx) {
-          final t = tx.type.toUpperCase();
-          return (t == 'RECEIVE' ||
-                  t == 'INCOMING' ||
-                  t == 'BUY' ||
-                  t == 'PURCHASE' ||
-                  t == 'CONVERSION') &&
-              tx.status.toLowerCase() == 'completed';
-        })
-        .fold(0, (sum, tx) => sum + tx.btcAmountSats);
+    return _transactions.where((tx) {
+      final t = tx.type.toUpperCase();
+      return (t == 'RECEIVE' ||
+              t == 'INCOMING' ||
+              t == 'BUY' ||
+              t == 'PURCHASE' ||
+              t == 'CONVERSION') &&
+          tx.status.toLowerCase() == 'completed';
+    }).fold(0, (sum, tx) => sum + tx.btcAmountSats);
   }
 
   int get totalSentSats {
-    return _transactions
-        .where((tx) {
-          final t = tx.type.toUpperCase();
-          return (t == 'SEND' || t == 'TRANSFER' || t == 'NOSTR_TRANSFER') &&
-              tx.status.toLowerCase() == 'completed';
-        })
-        .fold(0, (sum, tx) => sum + tx.btcAmountSats);
+    return _transactions.where((tx) {
+      final t = tx.type.toUpperCase();
+      return (t == 'SEND' || t == 'TRANSFER' || t == 'NOSTR_TRANSFER') &&
+          tx.status.toLowerCase() == 'completed';
+    }).fold(0, (sum, tx) => sum + tx.btcAmountSats);
   }
 
   double get totalWithdrawalsNgn {
@@ -213,96 +207,102 @@ class ActivityView extends StackedView<ActivityViewModel> {
         child: RefreshIndicator(
           onRefresh: viewModel.refresh,
           color: accent,
-          child: CustomScrollView(
-            physics: const AlwaysScrollableScrollPhysics(),
-            slivers: [
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Activity',
-                        style: AppTextStyles.heading1(color: bs.textPrimary)
-                            .copyWith(fontSize: 24),
+          // Cap width so the layout stays balanced on large screens.
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 560),
+              child: CustomScrollView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                slivers: [
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Activity',
+                            style: AppTextStyles.heading1(color: bs.textPrimary)
+                                .copyWith(fontSize: 24),
+                          ),
+                        ],
                       ),
-                      const SizedBox(height: 2),
-                      Text(
-                        'Keep track of your money and Bitcoin movements.',
-                        style: AppTextStyles.caption(color: bs.textSecondary),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              if (!viewModel.isBusy && viewModel.allTransactions.isNotEmpty)
-                SliverToBoxAdapter(
-                  child: _ActivitySummaryStrip(viewModel: viewModel),
-                ),
-              SliverToBoxAdapter(
-                child: SizedBox(
-                  height: 46,
-                  child: ListView.separated(
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    scrollDirection: Axis.horizontal,
-                    itemCount: ActivityViewModel.filters.length,
-                    separatorBuilder: (_, __) => const SizedBox(width: 8),
-                    itemBuilder: (ctx, idx) {
-                      final f = ActivityViewModel.filters[idx];
-                      final selected = viewModel.selectedFilter == f;
-                      return ChoiceChip(
-                        label: Text(f),
-                        selected: selected,
-                        onSelected: (_) => viewModel.setFilter(f),
-                        backgroundColor: bs.chipBackground,
-                        selectedColor: accent,
-                        side: BorderSide(color: selected ? accent : bs.border),
-                        labelStyle: AppTextStyles.caption(
-                          color: selected ? Colors.white : bs.textSecondary,
-                        ).copyWith(fontWeight: FontWeight.w600),
-                      );
-                    },
-                  ),
-                ),
-              ),
-              const SliverToBoxAdapter(child: SizedBox(height: 12)),
-              if (viewModel.isBusy)
-                const SliverPadding(
-                  padding: EdgeInsets.fromLTRB(16, 0, 16, 110),
-                  sliver: SliverToBoxAdapter(child: _ActivitySkeletonList()),
-                )
-              else if (viewModel.errorMessage != null)
-                SliverFillRemaining(
-                  hasScrollBody: false,
-                  child: Padding(
-                    padding: const EdgeInsets.only(bottom: 90),
-                    child: BitSaveStatePlaceholder(
-                      icon: Icons.cloud_off_rounded,
-                      iconColor: AppColors.warning,
-                      title: 'Unable to load activity',
-                      subtitle: viewModel.errorMessage!,
-                      actionLabel: 'Retry',
-                      onAction: viewModel.refresh,
                     ),
                   ),
-                )
-              else if (viewModel.transactions.isEmpty)
-                const SliverToBoxAdapter(child: _EmptyState())
-              else
-                SliverPadding(
-                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 115),
-                  sliver: SliverList(
-                    delegate: SliverChildBuilderDelegate(
-                      (ctx, i) => _TransactionTile(
-                        tx: viewModel.transactions[i],
-                        viewModel: viewModel,
+                  if (!viewModel.isBusy && viewModel.allTransactions.isNotEmpty)
+                    SliverToBoxAdapter(
+                      child: _ActivitySummaryStrip(viewModel: viewModel),
+                    ),
+                  SliverToBoxAdapter(
+                    child: SingleChildScrollView(
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      scrollDirection: Axis.horizontal,
+                      child: Row(
+                        children: ActivityViewModel.filters.map((f) {
+                          final selected = viewModel.selectedFilter == f;
+                          return Padding(
+                            padding: const EdgeInsets.only(right: 8),
+                            child: ChoiceChip(
+                              label: Text(f),
+                              selected: selected,
+                              onSelected: (_) => viewModel.setFilter(f),
+                              backgroundColor: bs.chipBackground,
+                              selectedColor: accent,
+                              side: BorderSide(
+                                  color: selected ? accent : bs.border),
+                              labelStyle: AppTextStyles.caption(
+                                color:
+                                    selected ? Colors.white : bs.textSecondary,
+                              ).copyWith(fontWeight: FontWeight.w600),
+                            ),
+                          );
+                        }).toList(),
                       ),
-                      childCount: viewModel.transactions.length,
                     ),
                   ),
-                ),
-            ],
+                  const SliverToBoxAdapter(child: SizedBox(height: 12)),
+                  if (viewModel.isBusy)
+                    const SliverPadding(
+                      padding: EdgeInsets.fromLTRB(16, 0, 16, 96),
+                      sliver:
+                          SliverToBoxAdapter(child: _ActivitySkeletonList()),
+                    )
+                  else if (viewModel.errorMessage != null)
+                    SliverFillRemaining(
+                      hasScrollBody: false,
+                      child: Padding(
+                        padding: const EdgeInsets.only(bottom: 96),
+                        child: BitSaveStatePlaceholder(
+                          icon: Icons.cloud_off_rounded,
+                          iconColor: AppColors.warning,
+                          title: 'Unable to load activity',
+                          subtitle: viewModel.errorMessage!,
+                          actionLabel: 'Retry',
+                          onAction: viewModel.refresh,
+                        ),
+                      ),
+                    )
+                  else if (viewModel.transactions.isEmpty)
+                    SliverToBoxAdapter(
+                      child:
+                          _EmptyState(selectedFilter: viewModel.selectedFilter),
+                    )
+                  else
+                    SliverPadding(
+                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 96),
+                      sliver: SliverList(
+                        delegate: SliverChildBuilderDelegate(
+                          (ctx, i) => _TransactionTile(
+                            tx: viewModel.transactions[i],
+                            viewModel: viewModel,
+                          ),
+                          childCount: viewModel.transactions.length,
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
           ),
         ),
       ),
@@ -317,72 +317,56 @@ class _ActivitySummaryStrip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final bs = context.bsTheme;
+
+    Widget stat(String label, String value) => Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                label,
+                style: AppTextStyles.label(color: bs.textMuted),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+              const SizedBox(height: 4),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  value,
+                  style: AppTextStyles.bodyMedium(color: bs.textPrimary)
+                      .copyWith(fontWeight: FontWeight.w700),
+                ),
+              ),
+            ],
+          ),
+        );
+
+    Widget divider() => Container(
+          width: 1,
+          height: 36,
+          margin: const EdgeInsets.symmetric(horizontal: 12),
+          color: bs.border,
+        );
+
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-      child: SizedBox(
-        height: 76,
-        child: ListView(
-          scrollDirection: Axis.horizontal,
-          children: [
-            _SummaryStatCard(
-              label: 'Deposits',
-              value: BitSaveFormatters.formatNgn(viewModel.totalDepositsNgn),
-              color: AppColors.success,
-              bs: bs,
-            ),
-            const SizedBox(width: 10),
-            _SummaryStatCard(
-              label: 'BTC Received',
-              value: BitSaveFormatters.formatSats(viewModel.totalReceivedSats),
-              color: AppColors.bitcoinOrange,
-              bs: bs,
-            ),
-            const SizedBox(width: 10),
-            _SummaryStatCard(
-              label: 'Withdrawals',
-              value: BitSaveFormatters.formatNgn(viewModel.totalWithdrawalsNgn),
-              color: AppColors.info,
-              bs: bs,
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _SummaryStatCard extends StatelessWidget {
-  final String label;
-  final String value;
-  final Color color;
-  final BitSaveThemeColors bs;
-
-  const _SummaryStatCard({
-    required this.label,
-    required this.value,
-    required this.color,
-    required this.bs,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-      decoration: BoxDecoration(
-        color: bs.surface,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: bs.border),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisAlignment: MainAxisAlignment.center,
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          Text(label, style: AppTextStyles.label(color: bs.textMuted)),
-          const SizedBox(height: 4),
-          Text(
-            value,
-            style: AppTextStyles.bodyMedium(color: color)
-                .copyWith(fontWeight: FontWeight.w700),
+          stat(
+            'Deposits',
+            BitSaveFormatters.formatNgn(viewModel.totalDepositsNgn),
+          ),
+          divider(),
+          stat(
+            'BTC Received',
+            BitSaveFormatters.formatSats(viewModel.totalReceivedSats),
+          ),
+          divider(),
+          stat(
+            'Withdrawals',
+            BitSaveFormatters.formatNgn(viewModel.totalWithdrawalsNgn),
           ),
         ],
       ),
@@ -424,10 +408,14 @@ class _TransactionTile extends StatelessWidget {
     final debit = viewModel.isDebit(tx);
     final amountColor = debit ? AppColors.error : AppColors.success;
 
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
-      child: BitSaveCard(
-        padding: const EdgeInsets.all(14),
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 12),
+      decoration: BoxDecoration(
+        border: Border(
+          bottom: BorderSide(color: bs.border.withValues(alpha: 0.6)),
+        ),
+      ),
+      child: InkWell(
         onTap: () => Navigator.of(context).push(
           MaterialPageRoute(
             builder: (_) => TransactionDetailView(transaction: tx),
@@ -464,24 +452,34 @@ class _TransactionTile extends StatelessWidget {
                   Text(
                     viewModel.formatDate(tx.createdAt),
                     style: AppTextStyles.caption(color: bs.textSecondary),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                   ),
                 ],
               ),
             ),
             const SizedBox(width: 8),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                Text(
-                  tx.btcAmountSats > 0
-                      ? '${debit ? '-' : '+'}${BitSaveFormatters.formatSats(tx.btcAmountSats)}'
-                      : '${debit ? '-' : '+'}${viewModel.formatNgn(tx.fiatAmount)}',
-                  style: AppTextStyles.bodyMedium(color: amountColor)
-                      .copyWith(fontWeight: FontWeight.w700),
-                ),
-                const SizedBox(height: 4),
-                BitSaveStatusBadge(status: tx.status),
-              ],
+            Flexible(
+              fit: FlexFit.loose,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerRight,
+                    child: Text(
+                      tx.btcAmountSats > 0
+                          ? '${debit ? '-' : '+'}${BitSaveFormatters.formatSats(tx.btcAmountSats)}'
+                          : '${debit ? '-' : '+'}${viewModel.formatNgn(tx.fiatAmount)}',
+                      maxLines: 1,
+                      style: AppTextStyles.bodyMedium(color: amountColor)
+                          .copyWith(fontWeight: FontWeight.w700),
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  BitSaveStatusBadge(status: tx.status),
+                ],
+              ),
             ),
           ],
         ),
@@ -491,14 +489,16 @@ class _TransactionTile extends StatelessWidget {
 }
 
 class _EmptyState extends StatelessWidget {
-  const _EmptyState();
+  final String selectedFilter;
+  const _EmptyState({required this.selectedFilter});
 
   @override
   Widget build(BuildContext context) {
     final bs = context.bsTheme;
     final accent = bs.isDark ? AppColors.primaryLight : AppColors.primary;
+    final isAll = selectedFilter == 'All';
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 24, 20, 110),
+      padding: const EdgeInsets.fromLTRB(20, 24, 20, 96),
       child: BitSaveCard(
         padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 28),
         child: Column(
@@ -515,24 +515,31 @@ class _EmptyState extends StatelessWidget {
             ),
             const SizedBox(height: 16),
             Text(
-              'No activity yet.',
+              isAll
+                  ? 'No activity yet.'
+                  : 'No ${selectedFilter.toLowerCase()} yet.',
               style: AppTextStyles.heading2(color: bs.textPrimary)
                   .copyWith(fontSize: 18),
             ),
             const SizedBox(height: 6),
             Text(
-              'Your deposits, Bitcoin purchases, sends, receives and savings allocations will appear here.',
+              isAll
+                  ? 'Your deposits, Bitcoin purchases, sends, receives and savings allocations will appear here.'
+                  : 'Your ${selectedFilter.toLowerCase()} will appear here.',
               textAlign: TextAlign.center,
               style: AppTextStyles.body(color: bs.textSecondary),
             ),
-            const SizedBox(height: 20),
-            BitSavePrimaryButton(
-              label: 'Deposit',
-              icon: Icons.add_rounded,
-              onPressed: () => Navigator.of(context).push(
-                MaterialPageRoute(builder: (_) => const DepositCurrencyView()),
+            if (isAll) ...[
+              const SizedBox(height: 20),
+              BitSavePrimaryButton(
+                label: 'Deposit',
+                icon: Icons.add_rounded,
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute(
+                      builder: (_) => const DepositCurrencyView()),
+                ),
               ),
-            ),
+            ],
           ],
         ),
       ),

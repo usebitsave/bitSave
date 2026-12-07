@@ -1,6 +1,10 @@
 import 'package:flutter/material.dart';
 
 const Color kcPrimaryColor = Color(0xFF432E9D);
+
+/// Bright accent for highlights/links on dark backgrounds, used by the
+/// splash, onboarding and auth flows. 5.4:1 contrast on dark purple.
+const Color kcAccentColor = Color(0xFF8B74FF);
 const Color kcFadeColor = Color.fromRGBO(14, 41, 84, 0.1);
 const Color kcSecondaryColor = Color(0xFFCC9933);
 const Color kcStarColor = Color(0xFFFDCC0D);
@@ -25,34 +29,34 @@ const BoxDecoration kcGradientDecoration = BoxDecoration(
 );
 
 LinearGradient get kcAppBackgroundGradient => LinearGradient(
-  begin: Alignment.topCenter,
-  end: Alignment.bottomCenter,
-  colors: [
-    kcPrimaryColor, // purple
-    kcBlackColor,    // black
-  ],
-);
+      begin: Alignment.topCenter,
+      end: Alignment.bottomCenter,
+      colors: [
+        kcPrimaryColor, // purple
+        kcBlackColor, // black
+      ],
+    );
 
 LinearGradient get kcCardGradient => LinearGradient(
-  begin: Alignment.topLeft,
-  end: Alignment.bottomRight,
-  colors: [
-    kcPrimaryColor.withOpacity(0.8),
-    kcPrimaryColor,
-  ],
-);
+      begin: Alignment.topLeft,
+      end: Alignment.bottomRight,
+      colors: [
+        kcPrimaryColor.withOpacity(0.8),
+        kcPrimaryColor,
+      ],
+    );
 
 // Light theme background
 Color get kcLightBackground => kcWhiteColor;
 
 // Dark theme background (use gradient)
 BoxDecoration get kcDarkBackgroundDecoration => BoxDecoration(
-  gradient: kcAppBackgroundGradient,
-);
+      gradient: kcAppBackgroundGradient,
+    );
 
 BoxDecoration get kcLightBackgroundDecoration => BoxDecoration(
-  color: kcLightBackground,
-);
+      color: kcLightBackground,
+    );
 
 LinearGradient kcCustomOnboardingGradient = LinearGradient(
   begin: Alignment.topCenter,
@@ -62,7 +66,6 @@ LinearGradient kcCustomOnboardingGradient = LinearGradient(
     const Color(0xFF110C1D),
   ],
 );
-
 
 final List<Color> kcAvatarColors = [
   Color(0xFFF44336),

@@ -93,87 +93,89 @@ class _PhoneVerificationViewState extends State<PhoneVerificationView> {
 
   @override
   Widget build(BuildContext context) {
+    final bs = context.bsTheme;
     return Scaffold(
-      backgroundColor: context.bsTheme.background,
+      backgroundColor: bs.background,
       appBar: const BitSaveAppBar(title: 'Phone Verification'),
-      body: ListView(
-        padding: const EdgeInsets.all(AppSpacing.base),
-        children: [
-          const BitSaveInfoBanner(
-            message:
-                'Phone OTP verification requires the backend SMS provider endpoint (/auth/phone/send-otp & /verify-otp).',
-            icon: Icons.sms_outlined,
-            color: AppColors.info,
-          ),
-          const SizedBox(height: AppSpacing.base),
-          if (_error != null) ...[
-            BitSaveInfoBanner(
-              message: _error!,
-              icon: Icons.error_outline_rounded,
-              color: AppColors.warning,
-            ),
-            const SizedBox(height: AppSpacing.base),
-          ],
-          if (_step == _PhoneStep.enterPhone) ...[
-            BitSaveInputField(
-              controller: _phoneController,
-              label: 'Nigerian Phone Number (+234)',
-              hint: '+234 801 234 5678',
-              keyboardType: TextInputType.phone,
-            ),
-            const SizedBox(height: AppSpacing.lg),
-            BitSavePrimaryButton(
-              label: 'Send Verification Code',
-              isLoading: _isLoading,
-              onPressed: _sendOtp,
-            ),
-          ] else if (_step == _PhoneStep.enterOtp) ...[
-            BitSaveCard(
-              child: Text(
-                'Enter the 6-digit OTP sent to ${_phoneController.text.trim()}',
-                style: AppTextStyles.body(),
-              ),
-            ),
-            const SizedBox(height: AppSpacing.base),
-            BitSaveInputField(
-              controller: _otpController,
-              label: '6-Digit OTP',
-              hint: '000000',
-              keyboardType: TextInputType.number,
-            ),
-            const SizedBox(height: AppSpacing.md),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  _resendSeconds > 0
-                      ? 'Resend available in ${_resendSeconds}s'
-                      : 'Did not receive a code?',
-                  style: AppTextStyles.caption(),
-                ),
-                TextButton(
-                  onPressed: _resendSeconds == 0 ? _sendOtp : null,
-                  child: const Text('Resend OTP'),
-                ),
-              ],
-            ),
-            const SizedBox(height: AppSpacing.base),
-            BitSavePrimaryButton(
-              label: 'Verify Phone Number',
-              isLoading: _isLoading,
-              onPressed: _verifyOtp,
-            ),
-          ] else
-            BitSaveStatePlaceholder(
-              icon: Icons.check_circle_rounded,
-              iconColor: AppColors.success,
-              title: 'Phone Verified',
-              subtitle: 'Your phone number has been verified.',
-              actionLabel: 'Done',
-              onAction: () => Navigator.of(context).pop(),
-            ),
-        ],
-      ),
+      body: Center(
+          child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 560),
+              child: ListView(
+                padding: const EdgeInsets.all(AppSpacing.base),
+                children: [
+                  const BitSaveInfoBanner(
+                    message:
+                        'Phone OTP verification requires the backend SMS provider endpoint (/auth/phone/send-otp & /verify-otp).',
+                    icon: Icons.sms_outlined,
+                    color: AppColors.info,
+                  ),
+                  const SizedBox(height: AppSpacing.base),
+                  if (_error != null) ...[
+                    BitSaveInfoBanner(
+                      message: _error!,
+                      icon: Icons.error_outline_rounded,
+                      color: AppColors.warning,
+                    ),
+                    const SizedBox(height: AppSpacing.base),
+                  ],
+                  if (_step == _PhoneStep.enterPhone) ...[
+                    BitSaveInputField(
+                      controller: _phoneController,
+                      label: 'Nigerian Phone Number (+234)',
+                      hint: '+234 801 234 5678',
+                      keyboardType: TextInputType.phone,
+                    ),
+                    const SizedBox(height: AppSpacing.lg),
+                    BitSavePrimaryButton(
+                      label: 'Send Verification Code',
+                      isLoading: _isLoading,
+                      onPressed: _sendOtp,
+                    ),
+                  ] else if (_step == _PhoneStep.enterOtp) ...[
+                    Text(
+                      'Enter the 6-digit OTP sent to ${_phoneController.text.trim()}',
+                      style: AppTextStyles.body(color: bs.textPrimary),
+                    ),
+                    const SizedBox(height: AppSpacing.base),
+                    BitSaveInputField(
+                      controller: _otpController,
+                      label: '6-Digit OTP',
+                      hint: '000000',
+                      keyboardType: TextInputType.number,
+                    ),
+                    const SizedBox(height: AppSpacing.md),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          _resendSeconds > 0
+                              ? 'Resend available in ${_resendSeconds}s'
+                              : 'Did not receive a code?',
+                          style: AppTextStyles.caption(),
+                        ),
+                        TextButton(
+                          onPressed: _resendSeconds == 0 ? _sendOtp : null,
+                          child: const Text('Resend OTP'),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: AppSpacing.base),
+                    BitSavePrimaryButton(
+                      label: 'Verify Phone Number',
+                      isLoading: _isLoading,
+                      onPressed: _verifyOtp,
+                    ),
+                  ] else
+                    BitSaveStatePlaceholder(
+                      icon: Icons.check_circle_rounded,
+                      iconColor: AppColors.success,
+                      title: 'Phone Verified',
+                      subtitle: 'Your phone number has been verified.',
+                      actionLabel: 'Done',
+                      onAction: () => Navigator.of(context).pop(),
+                    ),
+                ],
+              ))),
     );
   }
 }
@@ -239,97 +241,104 @@ class _NinVerificationViewState extends State<NinVerificationView> {
 
   @override
   Widget build(BuildContext context) {
+    final bs = context.bsTheme;
+    final accent = bs.isDark ? AppColors.primaryLight : AppColors.primary;
     return Scaffold(
-      backgroundColor: context.bsTheme.background,
+      backgroundColor: bs.background,
       appBar: const BitSaveAppBar(title: 'NIN Verification'),
-      body: ListView(
-        padding: const EdgeInsets.all(AppSpacing.base),
-        children: [
-          BitSaveCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('Why NIN Verification is Required',
-                    style: AppTextStyles.heading3()),
-                const SizedBox(height: 6),
-                Text(
-                  'Nigerian National Identification Number (NIN) verification helps satisfy regulatory identity requirements for Naira payment providers when enabled.',
-                  style: AppTextStyles.caption(),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: AppSpacing.base),
-          if (_error != null) ...[
-            BitSaveInfoBanner(
-              message: _error!,
-              icon: Icons.error_outline_rounded,
-              color: AppColors.error,
-            ),
-            const SizedBox(height: AppSpacing.base),
-          ],
-          if (_status == _NinStatus.notStarted || _status == _NinStatus.failed) ...[
-            BitSaveInputField(
-              controller: _ninController,
-              label: '11-Digit NIN',
-              hint: 'Enter your 11-digit NIN',
-              keyboardType: TextInputType.number,
-            ),
-            const SizedBox(height: AppSpacing.md),
-            Row(
-              children: [
-                Checkbox(
-                  value: _consent,
-                  activeColor: AppColors.primaryLight,
-                  side: const BorderSide(color: Colors.white54),
-                  onChanged: (v) => setState(() => _consent = v ?? false),
-                ),
-                Expanded(
-                  child: Text(
-                    'I consent to BitSave securely submitting my NIN to the approved verification provider.',
-                    style: AppTextStyles.caption(),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: AppSpacing.lg),
-            BitSavePrimaryButton(
-              label: _status == _NinStatus.failed ? 'Retry Verification' : 'Submit NIN',
-              isLoading: _isSubmitting,
-              onPressed: _submitNin,
-            ),
-          ] else ...[
-            BitSaveCard(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+      body: Center(
+          child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 560),
+              child: ListView(
+                padding: const EdgeInsets.all(AppSpacing.base),
                 children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('Verification Status', style: AppTextStyles.heading3()),
-                      BitSaveStatusBadge(
-                        status: _status == _NinStatus.verified
-                            ? 'completed'
-                            : 'pending',
+                      Text('Why NIN Verification is Required',
+                          style: AppTextStyles.heading3(color: bs.textPrimary)),
+                      const SizedBox(height: 6),
+                      Text(
+                        'Nigerian National Identification Number (NIN) verification helps satisfy regulatory identity requirements for Naira payment providers when enabled.',
+                        style: AppTextStyles.caption(color: bs.textSecondary),
                       ),
                     ],
                   ),
-                  const SizedBox(height: AppSpacing.md),
-                  BitSaveKeyValueRow(
-                    label: 'Submitted NIN',
-                    value: _maskedNin ?? '•••••••••••',
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    'Awaiting backend NIN verification provider integration. Your full NIN is masked and not stored in plain text.',
-                    style: AppTextStyles.caption(),
-                  ),
+                  const SizedBox(height: AppSpacing.base),
+                  if (_error != null) ...[
+                    BitSaveInfoBanner(
+                      message: _error!,
+                      icon: Icons.error_outline_rounded,
+                      color: AppColors.error,
+                    ),
+                    const SizedBox(height: AppSpacing.base),
+                  ],
+                  if (_status == _NinStatus.notStarted ||
+                      _status == _NinStatus.failed) ...[
+                    BitSaveInputField(
+                      controller: _ninController,
+                      label: '11-Digit NIN',
+                      hint: 'Enter your 11-digit NIN',
+                      keyboardType: TextInputType.number,
+                    ),
+                    const SizedBox(height: AppSpacing.md),
+                    Row(
+                      children: [
+                        Checkbox(
+                          value: _consent,
+                          activeColor: accent,
+                          side: BorderSide(color: bs.textMuted),
+                          onChanged: (v) =>
+                              setState(() => _consent = v ?? false),
+                        ),
+                        Expanded(
+                          child: Text(
+                            'I consent to BitSave securely submitting my NIN to the approved verification provider.',
+                            style: AppTextStyles.caption(),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: AppSpacing.lg),
+                    BitSavePrimaryButton(
+                      label: _status == _NinStatus.failed
+                          ? 'Retry Verification'
+                          : 'Submit NIN',
+                      isLoading: _isSubmitting,
+                      onPressed: _submitNin,
+                    ),
+                  ] else ...[
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Text('Verification Status',
+                                style: AppTextStyles.heading3(
+                                    color: bs.textPrimary)),
+                            BitSaveStatusBadge(
+                              status: _status == _NinStatus.verified
+                                  ? 'completed'
+                                  : 'pending',
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: AppSpacing.md),
+                        BitSaveKeyValueRow(
+                          label: 'Submitted NIN',
+                          value: _maskedNin ?? '•••••••••••',
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          'Awaiting backend NIN verification provider integration. Your full NIN is masked and not stored in plain text.',
+                          style: AppTextStyles.caption(color: bs.textSecondary),
+                        ),
+                      ],
+                    ),
+                  ],
                 ],
-              ),
-            ),
-          ],
-        ],
-      ),
+              ))),
     );
   }
 }

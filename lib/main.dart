@@ -4,6 +4,7 @@ import 'package:bitSave/ui/common/app_theme.dart';
 import 'package:bitSave/ui/components/bitsave_components.dart';
 import 'app/app.locator.dart';
 import 'app/app.router.dart';
+import 'core/services/app_snackbar_service.dart';
 import 'services/connectivity_service.dart';
 import 'services/theme_service.dart';
 
@@ -12,6 +13,12 @@ Future<void> main() async {
 
   // Register services / locator for use in viewmodels
   setupLocator();
+
+  // Swap the GetX-based SnackbarService (crashes without a GetX overlay in
+  // this MaterialApp) for the ScaffoldMessenger implementation.
+  locator.unregister<SnackbarService>();
+  locator.registerLazySingleton<SnackbarService>(() => AppSnackbarService());
+
   await ThemeService.instance.init();
   await ConnectivityService.instance.init();
 

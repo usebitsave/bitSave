@@ -22,7 +22,8 @@ class GoalsView extends StackedView<GoalsViewModel> {
   void onViewModelReady(GoalsViewModel viewModel) => viewModel.init();
 
   @override
-  Widget builder(BuildContext context, GoalsViewModel viewModel, Widget? child) {
+  Widget builder(
+      BuildContext context, GoalsViewModel viewModel, Widget? child) {
     final bs = context.bsTheme;
     final accent = bs.isDark ? AppColors.primaryLight : AppColors.primary;
 
@@ -32,102 +33,103 @@ class GoalsView extends StackedView<GoalsViewModel> {
         child: RefreshIndicator(
           onRefresh: viewModel.refresh,
           color: accent,
-          child: CustomScrollView(
-            physics: const AlwaysScrollableScrollPhysics(),
-            slivers: [
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.center,
-                    children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Your Savings',
-                              style: AppTextStyles.heading1(
-                                      color: bs.textPrimary)
-                                  .copyWith(fontSize: 24),
+          // Cap width so the layout stays balanced on large screens.
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 560),
+              child: CustomScrollView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                slivers: [
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.center,
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Your Savings',
+                                  style: AppTextStyles.heading1(
+                                          color: bs.textPrimary)
+                                      .copyWith(fontSize: 24),
+                                ),
+                              ],
                             ),
-                            const SizedBox(height: 2),
-                            Text(
-                              'Every sat counts. Keep building your future.',
-                              style: AppTextStyles.caption(
-                                  color: bs.textSecondary),
+                          ),
+                          const SizedBox(width: 12),
+                          ElevatedButton.icon(
+                            onPressed: () => _showGoalSheet(context, viewModel),
+                            icon: const Icon(Icons.add_rounded, size: 18),
+                            label: const Text('Create Goal'),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: accent,
+                              foregroundColor: Colors.white,
+                              elevation: 0,
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 14, vertical: 10),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(14),
+                              ),
+                              textStyle: GoogleFonts.redHatDisplay(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w700,
+                              ),
                             ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      ElevatedButton.icon(
-                        onPressed: () => _showGoalSheet(context, viewModel),
-                        icon: const Icon(Icons.add_rounded, size: 18),
-                        label: const Text('Create Goal'),
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: accent,
-                          foregroundColor: Colors.white,
-                          elevation: 0,
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 14, vertical: 10),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(14),
                           ),
-                          textStyle: GoogleFonts.redHatDisplay(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
+                        ],
                       ),
-                    ],
-                  ),
-                ),
-              ),
-              SliverToBoxAdapter(
-                child: _GoalsOverviewCard(viewModel: viewModel),
-              ),
-              if (viewModel.isBusy)
-                const SliverPadding(
-                  padding: EdgeInsets.fromLTRB(16, 12, 16, 110),
-                  sliver: SliverToBoxAdapter(child: _GoalsLoadingSkeleton()),
-                )
-              else if (viewModel.errorMessage != null &&
-                  viewModel.goals.isEmpty)
-                SliverFillRemaining(
-                  hasScrollBody: false,
-                  child: Padding(
-                    padding: const EdgeInsets.only(bottom: 90),
-                    child: BitSaveStatePlaceholder(
-                      icon: Icons.cloud_off_rounded,
-                      iconColor: AppColors.warning,
-                      title: 'Could not load goals',
-                      subtitle: viewModel.errorMessage!,
-                      actionLabel: 'Retry',
-                      onAction: viewModel.refresh,
                     ),
                   ),
-                )
-              else if (viewModel.goals.isEmpty)
-                SliverToBoxAdapter(
-                  child: _EmptyState(
-                    onCreate: () => _showGoalSheet(context, viewModel),
+                  SliverToBoxAdapter(
+                    child: _GoalsOverviewCard(viewModel: viewModel),
                   ),
-                )
-              else
-                SliverPadding(
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 115),
-                  sliver: SliverList(
-                    delegate: SliverChildBuilderDelegate(
-                      (ctx, i) => _GoalCard(
-                        goal: viewModel.goals[i],
-                        viewModel: viewModel,
+                  if (viewModel.isBusy)
+                    const SliverPadding(
+                      padding: EdgeInsets.fromLTRB(16, 12, 16, 96),
+                      sliver:
+                          SliverToBoxAdapter(child: _GoalsLoadingSkeleton()),
+                    )
+                  else if (viewModel.errorMessage != null &&
+                      viewModel.goals.isEmpty)
+                    SliverFillRemaining(
+                      hasScrollBody: false,
+                      child: Padding(
+                        padding: const EdgeInsets.only(bottom: 96),
+                        child: BitSaveStatePlaceholder(
+                          icon: Icons.cloud_off_rounded,
+                          iconColor: AppColors.warning,
+                          title: 'Could not load goals',
+                          subtitle: viewModel.errorMessage!,
+                          actionLabel: 'Retry',
+                          onAction: viewModel.refresh,
+                        ),
                       ),
-                      childCount: viewModel.goals.length,
+                    )
+                  else if (viewModel.goals.isEmpty)
+                    SliverToBoxAdapter(
+                      child: _EmptyState(
+                        onCreate: () => _showGoalSheet(context, viewModel),
+                      ),
+                    )
+                  else
+                    SliverPadding(
+                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
+                      sliver: SliverList(
+                        delegate: SliverChildBuilderDelegate(
+                          (ctx, i) => _GoalCard(
+                            goal: viewModel.goals[i],
+                            viewModel: viewModel,
+                          ),
+                          childCount: viewModel.goals.length,
+                        ),
+                      ),
                     ),
-                  ),
-                ),
-            ],
+                ],
+              ),
+            ),
           ),
         ),
       ),
@@ -142,6 +144,7 @@ class _GoalsOverviewCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final bs = context.bsTheme;
     final priceService = locator<BitcoinPriceService>();
     final hasRate = priceService.btcPriceNgn.value > 0;
     final totalAllocatedSats = viewModel.goals.fold<int>(
@@ -159,19 +162,9 @@ class _GoalsOverviewCard extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.all(20),
         decoration: BoxDecoration(
-          gradient: const LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [AppColors.primary, Color(0xFF28176C)],
-          ),
-          borderRadius: BorderRadius.circular(22),
-          boxShadow: [
-            BoxShadow(
-              color: AppColors.primary.withValues(alpha: 0.25),
-              blurRadius: 16,
-              offset: const Offset(0, 8),
-            ),
-          ],
+          color: bs.surface,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: bs.border),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -181,31 +174,22 @@ class _GoalsOverviewCard extends StatelessWidget {
               children: [
                 Text(
                   'Total Allocated to Goals',
-                  style: AppTextStyles.caption(color: Colors.white70),
+                  style: AppTextStyles.caption(color: bs.textSecondary),
                 ),
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    _OverviewPill(
-                      label: '${viewModel.goals.length} Active',
-                      color: Colors.white,
-                    ),
-                    const SizedBox(width: 6),
-                    const _OverviewPill(
-                      label: '0 Locked',
-                      color: Color(0xFFFFD166),
-                    ),
-                  ],
-                ),
+                _OverviewPill(label: '${viewModel.goals.length} Active'),
               ],
             ),
             const SizedBox(height: 10),
-            Text(
-              BitSaveFormatters.formatBtcFromSats(totalAllocatedSats),
-              style: GoogleFonts.redHatDisplay(
-                color: Colors.white,
-                fontSize: 26,
-                fontWeight: FontWeight.w700,
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(
+                BitSaveFormatters.formatBtcFromSats(totalAllocatedSats),
+                style: GoogleFonts.redHatDisplay(
+                  color: bs.textPrimary,
+                  fontSize: 26,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
             ),
             const SizedBox(height: 4),
@@ -215,7 +199,7 @@ class _GoalsOverviewCard extends StatelessWidget {
                 Text(
                   BitSaveFormatters.formatSats(totalAllocatedSats),
                   style: GoogleFonts.redHatDisplay(
-                    color: AppColors.bitcoinOrange,
+                    color: bs.textSecondary,
                     fontSize: 13,
                     fontWeight: FontWeight.w600,
                   ),
@@ -225,7 +209,7 @@ class _GoalsOverviewCard extends StatelessWidget {
                       ? 'Est. ${BitSaveFormatters.formatNgn(estNgn, estimated: true)}'
                       : 'NGN rate unavailable',
                   style: GoogleFonts.redHatDisplay(
-                    color: Colors.white70,
+                    color: bs.textMuted,
                     fontSize: 12,
                   ),
                 ),
@@ -240,21 +224,21 @@ class _GoalsOverviewCard extends StatelessWidget {
 
 class _OverviewPill extends StatelessWidget {
   final String label;
-  final Color color;
-  const _OverviewPill({required this.label, required this.color});
+  const _OverviewPill({required this.label});
 
   @override
   Widget build(BuildContext context) {
+    final bs = context.bsTheme;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.14),
+        color: bs.surfaceElevated,
         borderRadius: BorderRadius.circular(20),
       ),
       child: Text(
         label,
         style: GoogleFonts.redHatDisplay(
-          color: color,
+          color: bs.textPrimary,
           fontSize: 11,
           fontWeight: FontWeight.w700,
         ),
@@ -273,7 +257,7 @@ class _EmptyState extends StatelessWidget {
     final bs = context.bsTheme;
     final accent = bs.isDark ? AppColors.primaryLight : AppColors.primary;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 20, 20, 110),
+      padding: const EdgeInsets.fromLTRB(20, 20, 20, 96),
       child: BitSaveCard(
         padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 28),
         child: Column(
@@ -360,28 +344,10 @@ class _GoalCard extends StatelessWidget {
     }
   }
 
-  Color _categoryColor(String category) {
-    switch (category.toLowerCase()) {
-      case 'emergency':
-        return const Color(0xFFE57373);
-      case 'education':
-        return const Color(0xFF4FC3F7);
-      case 'car':
-        return const Color(0xFFFFB74D);
-      case 'housing':
-        return const Color(0xFF81C784);
-      case 'business':
-        return const Color(0xFFBA68C8);
-      default:
-        return AppColors.primaryLight;
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final bs = context.bsTheme;
     final accent = bs.isDark ? AppColors.primaryLight : AppColors.primary;
-    final catColor = _categoryColor(goal.category);
     final days = viewModel.daysLeft(goal.deadline);
     final isExpired = days == 0 &&
         goal.deadline != null &&
@@ -402,19 +368,10 @@ class _GoalCard extends StatelessWidget {
         color: bs.surface,
         borderRadius: BorderRadius.circular(20),
         border: Border.all(
-          color: isExpired
-              ? AppColors.error.withValues(alpha: 0.45)
-              : bs.border,
+          color:
+              isExpired ? AppColors.error.withValues(alpha: 0.45) : bs.border,
         ),
-        boxShadow: bs.isDark
-            ? null
-            : [
-                BoxShadow(
-                  color: const Color(0xFF130E29).withValues(alpha: 0.04),
-                  blurRadius: 12,
-                  offset: const Offset(0, 4),
-                ),
-              ],
+        // Flat in both themes — no shadow.
       ),
       child: InkWell(
         onTap: () => Navigator.of(context).push(
@@ -436,11 +393,11 @@ class _GoalCard extends StatelessWidget {
                     width: 40,
                     height: 40,
                     decoration: BoxDecoration(
-                      color: catColor.withValues(alpha: 0.14),
+                      color: accent.withValues(alpha: 0.12),
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: Icon(_categoryIcon(goal.category),
-                        color: catColor, size: 20),
+                        color: accent, size: 20),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
@@ -455,37 +412,10 @@ class _GoalCard extends StatelessWidget {
                           overflow: TextOverflow.ellipsis,
                         ),
                         const SizedBox(height: 2),
-                        Row(
-                          children: [
-                            Text(
-                              goal.category,
-                              style: AppTextStyles.caption(color: catColor)
-                                  .copyWith(fontWeight: FontWeight.w600),
-                            ),
-                            const SizedBox(width: 8),
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: 7, vertical: 2),
-                              decoration: BoxDecoration(
-                                color: bs.surfaceElevated,
-                                borderRadius: BorderRadius.circular(10),
-                              ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Icon(Icons.lock_open_rounded,
-                                      size: 11, color: bs.textMuted),
-                                  const SizedBox(width: 4),
-                                  Text(
-                                    'Unlocked',
-                                    style: AppTextStyles.label(
-                                            color: bs.textSecondary)
-                                        .copyWith(fontSize: 10),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
+                        Text(
+                          goal.category,
+                          style: AppTextStyles.caption(color: bs.textSecondary)
+                              .copyWith(fontWeight: FontWeight.w600),
                         ),
                       ],
                     ),
@@ -596,57 +526,32 @@ class _GoalCard extends StatelessWidget {
                   ),
                 ],
               ),
-              const SizedBox(height: 12),
-              Divider(color: bs.border, height: 1),
-              const SizedBox(height: 10),
-              Row(
-                children: [
-                  Expanded(
-                    child: OutlinedButton(
-                      onPressed: () => Navigator.of(context).push(
-                        MaterialPageRoute(
-                          builder: (_) => GoalDetailView(
-                              goal: goal, goalsViewModel: viewModel),
-                        ),
-                      ),
-                      style: OutlinedButton.styleFrom(
-                        side: BorderSide(color: bs.border),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                      ),
-                      child: Text(
-                        'View Details',
-                        style: AppTextStyles.caption(color: bs.textPrimary)
-                            .copyWith(fontWeight: FontWeight.w600),
-                      ),
+              const SizedBox(height: 14),
+              // Card tap already opens the details — one clear action here.
+              SizedBox(
+                width: double.infinity,
+                height: 46,
+                child: ElevatedButton.icon(
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => AllocateGoalView(goal: goal),
                     ),
                   ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: ElevatedButton.icon(
-                      onPressed: () => Navigator.of(context).push(
-                        MaterialPageRoute(
-                          builder: (_) => AllocateGoalView(goal: goal),
-                        ),
-                      ),
-                      icon: const Icon(Icons.bolt_rounded, size: 16),
-                      label: const Text('Add to Goal'),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: accent,
-                        foregroundColor: Colors.white,
-                        elevation: 0,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        textStyle: GoogleFonts.redHatDisplay(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
+                  icon: const Icon(Icons.bolt_rounded, size: 16),
+                  label: const Text('Add to Goal'),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: accent,
+                    foregroundColor: Colors.white,
+                    elevation: 0,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    textStyle: GoogleFonts.redHatDisplay(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
                     ),
                   ),
-                ],
+                ),
               ),
             ],
           ),
@@ -681,22 +586,13 @@ class _GoalSheet extends StatefulWidget {
 
 class _GoalSheetState extends State<_GoalSheet> {
   final _formKey = GlobalKey<FormState>();
-  final _descriptionController = TextEditingController();
   bool _useSatsInput = false;
-  bool _lockPreviewEnabled = false;
-  int _lockDurationDays = 90;
-  bool _confirmLockTerms = false;
 
   bool get _isEdit => widget.editId != null;
 
-  @override
-  void dispose() {
-    _descriptionController.dispose();
-    super.dispose();
-  }
-
   int _computedSats() {
-    final raw = widget.viewModel.amountController.text.trim().replaceAll(',', '');
+    final raw =
+        widget.viewModel.amountController.text.trim().replaceAll(',', '');
     if (_useSatsInput) {
       return int.tryParse(raw) ?? 0;
     }
@@ -713,7 +609,6 @@ class _GoalSheetState extends State<_GoalSheet> {
     final priceService = locator<BitcoinPriceService>();
     final hasRate = priceService.btcPriceNgn.value > 0;
     final estNgn = hasRate && sats > 0 ? priceService.satsToNgn(sats) : null;
-    final unlockDate = DateTime.now().add(Duration(days: _lockDurationDays));
 
     return Container(
       padding: EdgeInsets.fromLTRB(
@@ -746,7 +641,7 @@ class _GoalSheetState extends State<_GoalSheet> {
               ),
               const SizedBox(height: 4),
               Text(
-                'Set your target in Bitcoin and choose an optional lock preview.',
+                'Set your target in Bitcoin.',
                 style: AppTextStyles.caption(color: bs.textSecondary),
               ),
               const SizedBox(height: 18),
@@ -755,8 +650,9 @@ class _GoalSheetState extends State<_GoalSheet> {
                 controller: vm.nameController,
                 label: 'Goal name',
                 hint: 'e.g. New Laptop',
-                validator: (v) =>
-                    (v?.trim().isEmpty ?? true) ? 'Goal name is required' : null,
+                validator: (v) => (v?.trim().isEmpty ?? true)
+                    ? 'Goal name is required'
+                    : null,
               ),
               const SizedBox(height: 14),
 
@@ -765,7 +661,9 @@ class _GoalSheetState extends State<_GoalSheet> {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Text(
-                    _useSatsInput ? 'Target amount (sats)' : 'Target amount (BTC)',
+                    _useSatsInput
+                        ? 'Target amount (sats)'
+                        : 'Target amount (BTC)',
                     style: AppTextStyles.caption(color: bs.textSecondary),
                   ),
                   SegmentedButton<bool>(
@@ -810,7 +708,8 @@ class _GoalSheetState extends State<_GoalSheet> {
                   ),
                 ),
                 validator: (v) {
-                  if (v == null || v.trim().isEmpty) return 'Target is required';
+                  if (v == null || v.trim().isEmpty)
+                    return 'Target is required';
                   final parsed = _useSatsInput
                       ? (int.tryParse(v.trim()) ?? 0).toDouble()
                       : (double.tryParse(v.trim()) ?? 0.0);
@@ -822,18 +721,10 @@ class _GoalSheetState extends State<_GoalSheet> {
                 const SizedBox(height: 6),
                 Text(
                   '${BitSaveFormatters.formatBtcFromSats(sats)} • ${BitSaveFormatters.formatSats(sats)}${estNgn != null ? ' • Est. ${BitSaveFormatters.formatNgn(estNgn, estimated: true)}' : ''}',
-                  style: AppTextStyles.caption(color: AppColors.bitcoinOrange)
+                  style: AppTextStyles.caption(color: bs.textSecondary)
                       .copyWith(fontWeight: FontWeight.w600),
                 ),
               ],
-              const SizedBox(height: 14),
-
-              BitSaveInputField(
-                controller: _descriptionController,
-                label: 'Description (optional)',
-                hint: 'Why are you saving toward this goal?',
-                maxLines: 2,
-              ),
               const SizedBox(height: 14),
 
               Text('Category',
@@ -909,100 +800,6 @@ class _GoalSheetState extends State<_GoalSheet> {
                   ),
                 ),
               ),
-              const SizedBox(height: 16),
-
-              // Savings Lock Option (Transparent Preview)
-              Container(
-                padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(
-                  color: bs.surfaceElevated,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(
-                    color: _lockPreviewEnabled ? accent : bs.border,
-                  ),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Row(
-                          children: [
-                            Icon(Icons.lock_outline_rounded,
-                                color: accent, size: 20),
-                            const SizedBox(width: 8),
-                            Text(
-                              'Savings Lock (Preview)',
-                              style: AppTextStyles.bodyMedium(
-                                      color: bs.textPrimary)
-                                  .copyWith(fontWeight: FontWeight.w700),
-                            ),
-                          ],
-                        ),
-                        Switch(
-                          value: _lockPreviewEnabled,
-                          onChanged: (v) => setState(() {
-                            _lockPreviewEnabled = v;
-                            _confirmLockTerms = false;
-                          }),
-                        ),
-                      ],
-                    ),
-                    Text(
-                      'Proposed lock duration preview. Bitcoin is NOT locked until backend & custody lock architecture is enabled.',
-                      style: AppTextStyles.caption(color: AppColors.warning),
-                    ),
-                    if (_lockPreviewEnabled) ...[
-                      const SizedBox(height: 12),
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
-                        children: [30, 90, 180, 365].map((days) {
-                          final sel = _lockDurationDays == days;
-                          return ChoiceChip(
-                            label: Text('$days days'),
-                            selected: sel,
-                            onSelected: (_) =>
-                                setState(() => _lockDurationDays = days),
-                            selectedColor: accent,
-                            backgroundColor: bs.surface,
-                            labelStyle: AppTextStyles.caption(
-                              color: sel ? Colors.white : bs.textSecondary,
-                            ),
-                          );
-                        }).toList(),
-                      ),
-                      const SizedBox(height: 10),
-                      BitSaveKeyValueRow(
-                        label: 'Target to Lock',
-                        value: sats > 0
-                            ? BitSaveFormatters.formatBtcFromSats(sats)
-                            : '0.00000000 BTC',
-                      ),
-                      BitSaveKeyValueRow(
-                        label: 'Unlock Date (Preview)',
-                        value: DateFormat('d MMM y').format(unlockDate),
-                      ),
-                      const BitSaveKeyValueRow(
-                        label: 'Early Withdrawal & Fees',
-                        value: 'Pending policy approval',
-                      ),
-                      CheckboxListTile(
-                        value: _confirmLockTerms,
-                        onChanged: (v) =>
-                            setState(() => _confirmLockTerms = v ?? false),
-                        contentPadding: EdgeInsets.zero,
-                        controlAffinity: ListTileControlAffinity.leading,
-                        title: Text(
-                          'I understand this is a lock preview and funds remain unlocked until lock custody is live.',
-                          style: AppTextStyles.caption(color: bs.textSecondary),
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-              ),
               const SizedBox(height: 20),
 
               BitSavePrimaryButton(
@@ -1013,15 +810,6 @@ class _GoalSheetState extends State<_GoalSheet> {
                   if (vm.selectedDeadline == null) {
                     ScaffoldMessenger.of(context).showSnackBar(
                       const SnackBar(content: Text('Please select a deadline')),
-                    );
-                    return;
-                  }
-                  if (_lockPreviewEnabled && !_confirmLockTerms) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content:
-                            Text('Please confirm the lock preview notice.'),
-                      ),
                     );
                     return;
                   }
@@ -1036,8 +824,10 @@ class _GoalSheetState extends State<_GoalSheet> {
                       : await vm.createGoal(context);
                   if (!mounted) return;
                   if (ok) {
-                    Navigator.pop(context); // ignore: use_build_context_synchronously
-                    ScaffoldMessenger.of(context).showSnackBar( // ignore: use_build_context_synchronously
+                    Navigator.pop(
+                        context); // ignore: use_build_context_synchronously
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      // ignore: use_build_context_synchronously
                       SnackBar(
                         content: Text(
                           _isEdit
@@ -1047,7 +837,8 @@ class _GoalSheetState extends State<_GoalSheet> {
                       ),
                     );
                   } else if (vm.errorMessage != null) {
-                    ScaffoldMessenger.of(context).showSnackBar( // ignore: use_build_context_synchronously
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      // ignore: use_build_context_synchronously
                       SnackBar(content: Text(vm.errorMessage!)),
                     );
                   }
@@ -1084,7 +875,8 @@ void _confirmDelete(
             Navigator.pop(ctx);
             await viewModel.deleteGoal(goal.id);
           },
-          child: const Text('Archive', style: TextStyle(color: AppColors.error)),
+          child:
+              const Text('Archive', style: TextStyle(color: AppColors.error)),
         ),
       ],
     ),

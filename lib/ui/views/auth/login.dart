@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:stacked/stacked.dart';
-import '../../common/app_theme.dart';
-import '../../components/bitsave_components.dart';
+
+import '../../common/app_colors.dart';
+import '../../components/auth_text_field.dart';
 import 'auth_view.dart';
 import 'auth_viewmodel.dart';
 
@@ -9,165 +11,228 @@ class LoginScreen extends StatefulWidget {
   final Function(AuthType, {String? email}) onSwitch;
   final bool isAdmin;
 
-  const LoginScreen({super.key, required this.onSwitch, required this.isAdmin});
+  const LoginScreen({required this.onSwitch, required this.isAdmin});
 
   @override
   State<LoginScreen> createState() => _LoginState();
 }
 
 class _LoginState extends State<LoginScreen> {
-  final _formKey = GlobalKey<FormState>();
-
   @override
   Widget build(BuildContext context) {
-    final bs = context.bsTheme;
-    final accent = bs.isDark ? AppColors.primaryLight : AppColors.primary;
-
     return ViewModelBuilder<AuthViewModel>.reactive(
       viewModelBuilder: () => AuthViewModel(),
       builder: (context, model, child) => Scaffold(
-        backgroundColor: bs.background,
         body: Container(
-          decoration: BoxDecoration(
+          decoration: const BoxDecoration(
             gradient: LinearGradient(
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
-              colors: bs.isDark
-                  ? [const Color(0xFF2C1977), bs.background]
-                  : [AppColors.primary.withValues(alpha: 0.08), bs.background],
-              stops: const [0.0, 0.42],
+              colors: [
+                kcPrimaryColor, // purple
+                Colors.black,
+              ],
             ),
           ),
+          width: double.infinity,
+          height: double.infinity,
           child: SafeArea(
             child: GestureDetector(
               onTap: () => FocusScope.of(context).unfocus(),
               child: SingleChildScrollView(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: AppSpacing.lg,
-                  vertical: AppSpacing.xl,
-                ),
-                child: Form(
-                  key: _formKey,
+                padding: const EdgeInsets.symmetric(horizontal: 24),
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(
+                    minHeight: MediaQuery.of(context).size.height -
+                        MediaQuery.of(context).padding.top -
+                        MediaQuery.of(context).padding.bottom,
+                  ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const SizedBox(height: 16),
-                      Row(
-                        children: [
-                          ClipRRect(
-                            borderRadius: BorderRadius.circular(12),
-                            child: Image.asset(
-                              'assets/images/bitsaveicon.png',
-                              width: 44,
-                              height: 44,
-                              fit: BoxFit.cover,
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                          Text('BitSave',
-                              style: AppTextStyles.heading2(
-                                  color: bs.textPrimary)),
-                        ],
-                      ),
-                      const SizedBox(height: 36),
-                      Text('Welcome back',
-                          style:
-                              AppTextStyles.heading1(color: bs.textPrimary)),
-                      const SizedBox(height: 6),
-                      Text(
-                        'Log in to manage your Bitcoin savings goals and wallet.',
-                        style: AppTextStyles.body(color: bs.textSecondary),
-                      ),
                       const SizedBox(height: 32),
-                      BitSaveInputField(
-                        controller: model.email,
-                        label: 'Email address',
-                        hint: 'you@example.com',
-                        keyboardType: TextInputType.emailAddress,
-                        validator: (v) {
-                          final val = (v ?? '').trim();
-                          if (val.isEmpty) return 'Email address is required';
-                          if (!val.contains('@')) {
-                            return 'Enter a valid email address';
-                          }
-                          return null;
-                        },
-                      ),
-                      const SizedBox(height: 16),
-                      BitSavePasswordField(
-                        controller: model.password,
-                        label: 'Password',
-                        hint: 'Enter your password',
-                        validator: (v) {
-                          if ((v ?? '').trim().isEmpty) {
-                            return 'Password is required';
-                          }
-                          return null;
-                        },
-                      ),
-                      const SizedBox(height: 8),
-                      Align(
-                        alignment: Alignment.centerRight,
-                        child: TextButton(
-                          onPressed: () =>
-                              widget.onSwitch(AuthType.forgotPassword),
-                          style: TextButton.styleFrom(
-                            minimumSize: const Size(44, 44),
-                            padding:
-                                const EdgeInsets.symmetric(horizontal: 4),
-                          ),
-                          child: Text(
-                            'Forgot password?',
-                            style: AppTextStyles.caption(color: accent)
-                                .copyWith(fontWeight: FontWeight.w600),
-                          ),
+
+                      // ── Title ────────────────────────────────────────────
+                      Text(
+                        'Login to your account',
+                        style: GoogleFonts.redHatDisplay(
+                          color: Colors.white,
+                          fontSize: 29,
+                          fontWeight: FontWeight.bold,
+                          height: 1.2,
                         ),
                       ),
-                      const SizedBox(height: 16),
-                      BitSavePrimaryButton(
-                        label: 'Log In',
-                        isLoading: model.isBusy,
-                        onPressed: () async {
-                          if (!_formKey.currentState!.validate()) return;
-                          await model.login();
-                          if (model.hasError && context.mounted) {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(
-                                content: Text(
-                                  model.modelError?.toString() ??
-                                      'Unable to log in. Please check your credentials.',
-                                ),
-                                backgroundColor: AppColors.error,
-                              ),
-                            );
-                          }
-                        },
+                      const SizedBox(height: 8),
+                      Text(
+                        "Welcome back! Let's pick up where you left off.",
+                        style: GoogleFonts.redHatDisplay(
+                          color: Colors.white.withValues(alpha: 0.55),
+                          fontSize: 14,
+                          fontWeight: FontWeight.w400,
+                          height: 1.4,
+                        ),
                       ),
-                      const SizedBox(height: 24),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Text(
-                            "Don't have an account? ",
-                            style: AppTextStyles.caption(
-                                color: bs.textSecondary),
-                          ),
-                          TextButton(
-                            onPressed: () =>
-                                widget.onSwitch(AuthType.register),
-                            style: TextButton.styleFrom(
-                              minimumSize: const Size(44, 44),
-                              padding:
-                                  const EdgeInsets.symmetric(horizontal: 6),
-                            ),
-                            child: Text(
-                              'Create account',
-                              style: AppTextStyles.caption(color: accent)
-                                  .copyWith(fontWeight: FontWeight.w700),
-                            ),
-                          ),
+
+                      const SizedBox(height: 32),
+
+                      // ── Email field ──────────────────────────────────────
+                      AuthTextField(
+                        label: 'Email',
+                        hint: 'Enter your email',
+                        controller: model.email,
+                        keyboardType: TextInputType.emailAddress,
+                        textInputAction: TextInputAction.next,
+                        autofillHints: const [
+                          AutofillHints.email,
+                          AutofillHints.username,
                         ],
                       ),
+
+                      const SizedBox(height: 18),
+
+                      // ── Password field ───────────────────────────────────
+                      AuthTextField(
+                        label: 'Password',
+                        hint: 'Enter your password',
+                        controller: model.password,
+                        obscureText: model.obscure,
+                        onToggleObscure: model.toggleObscure,
+                        autofillHints: const [AutofillHints.password],
+                      ),
+
+                      const SizedBox(height: 6),
+
+                      // ── Forgot password ──────────────────────────────────
+                      TextButton(
+                        onPressed: () =>
+                            widget.onSwitch(AuthType.forgotPassword),
+                        style: TextButton.styleFrom(
+                          foregroundColor: kcAccentColor,
+                          minimumSize: const Size(44, 44),
+                          padding: const EdgeInsets.symmetric(horizontal: 8),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          textStyle: GoogleFonts.redHatDisplay(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        child: const Text('Forgot Password?'),
+                      ),
+
+                      const SizedBox(height: 20),
+
+                      // ── Login button ─────────────────────────────────────
+                      SizedBox(
+                        width: double.infinity,
+                        height: 56,
+                        child: ElevatedButton(
+                          onPressed: model.isBusy
+                              ? null
+                              : () async {
+                                  final emailVal = model.email.text.trim();
+                                  final passVal = model.password.text.trim();
+                                  if (emailVal.isEmpty || passVal.isEmpty) {
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      SnackBar(
+                                        content: Text(
+                                          'Please enter both your email and password.',
+                                          style: GoogleFonts.redHatDisplay(
+                                              color: Colors.white),
+                                        ),
+                                        backgroundColor:
+                                            const Color(0xFF6B4EE6),
+                                        behavior: SnackBarBehavior.floating,
+                                        shape: RoundedRectangleBorder(
+                                          borderRadius:
+                                              BorderRadius.circular(12),
+                                        ),
+                                      ),
+                                    );
+                                    return;
+                                  }
+                                  await model.login();
+                                  // If model still has an error message after login attempt, show it
+                                  if (model.hasError) {
+                                    if (context.mounted) {
+                                      ScaffoldMessenger.of(context)
+                                          .showSnackBar(
+                                        SnackBar(
+                                          content: Text(
+                                            model.modelError?.toString() ??
+                                                'Invalid credentials. Please try again.',
+                                            style: GoogleFonts.redHatDisplay(
+                                                color: Colors.white),
+                                          ),
+                                          backgroundColor: Colors.redAccent,
+                                          behavior: SnackBarBehavior.floating,
+                                          shape: RoundedRectangleBorder(
+                                            borderRadius:
+                                                BorderRadius.circular(12),
+                                          ),
+                                        ),
+                                      );
+                                    }
+                                  }
+                                },
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: kcPrimaryColor,
+                            foregroundColor: Colors.white,
+                            disabledBackgroundColor:
+                                kcPrimaryColor.withValues(alpha: 0.6),
+                            elevation: 0,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(28),
+                            ),
+                            textStyle: GoogleFonts.redHatDisplay(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          child: model.isBusy
+                              ? const SizedBox(
+                                  width: 22,
+                                  height: 22,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    color: Colors.white,
+                                  ),
+                                )
+                              : const Text('Login'),
+                        ),
+                      ),
+
+                      const SizedBox(height: 24),
+
+                      // ── Sign-up prompt ───────────────────────────────────
+                      Center(
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Text(
+                              "Don't have an account? ",
+                              style: GoogleFonts.redHatDisplay(
+                                color: Colors.white.withValues(alpha: 0.55),
+                                fontSize: 14,
+                              ),
+                            ),
+                            GestureDetector(
+                              onTap: () => widget.onSwitch(AuthType.register),
+                              child: Text(
+                                'Create an account',
+                                style: GoogleFonts.redHatDisplay(
+                                  color: kcAccentColor,
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+
+                      const SizedBox(height: 40),
                     ],
                   ),
                 ),

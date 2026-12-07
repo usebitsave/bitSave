@@ -47,7 +47,10 @@ dependencies:
 #    git:
 #      url: https://github.com/breez/breez-sdk-liquid-flutter
 #      ref: v0.12.4
-  flutter_secure_storage: ^9.2.2
+  # ^10.3.4 (cap <11): v10 fixes the Linux json.hpp whitespace literal-operator
+  # error that breaks Clang 22; v11 removes AndroidOptions.encryptedSharedPreferences
+  # which SecureStorageService still uses. Revisit when migrating that option.
+  flutter_secure_storage: ^10.3.4
   bip39: ^1.0.6
 #  flutter_rust_bridge: ^2.9.0
   flutter_local_notifications: ^17.2.2
@@ -55,6 +58,8 @@ dependencies:
   crypto: ^3.0.3
   mobile_scanner: ^7.5.0
   connectivity_plus: ^7.3.1
+  image_picker: ^1.1.2
+  path_provider: ^2.1.5
 
 
 
