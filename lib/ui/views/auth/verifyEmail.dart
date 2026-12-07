@@ -1,14 +1,15 @@
-
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:stacked/stacked.dart';
 import 'package:stacked_services/stacked_services.dart';
+
 import '../../../app/app.locator.dart';
 import '../../../app/app.router.dart';
+import '../../common/app_theme.dart';
+import '../../components/bitsave_components.dart';
 import 'auth_viewmodel.dart';
 
 class EmailVerificationView extends StatefulWidget {
-  const EmailVerificationView({Key? key}) : super(key: key);
+  const EmailVerificationView({super.key});
 
   @override
   State<EmailVerificationView> createState() => _EmailVerificationViewState();
@@ -30,237 +31,174 @@ class _EmailVerificationViewState extends State<EmailVerificationView> {
         model.cancelVerificationTimer();
       },
       builder: (context, model, child) {
+        final bs = context.bsTheme;
+        final accent = bs.isDark ? AppColors.primaryLight : AppColors.primary;
         final displayEmail = model.email.text.isNotEmpty
             ? model.email.text
             : "your email address";
 
         return Scaffold(
-          backgroundColor: const Color(0xFF0F0A1E),
-          body: Container(
-            width: double.infinity,
-            height: double.infinity,
-            decoration: const BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [
-                  Color(0xFF3B2490), // deep purple top
-                  Color(0xFF0F0A1E), // near-black bottom
-                ],
-                stops: [0.0, 0.4],
-              ),
-            ),
-            child: SafeArea(
-              child: GestureDetector(
-                onTap: () => FocusScope.of(context).unfocus(),
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.symmetric(horizontal: 24),
+          backgroundColor: bs.background,
+          body: SafeArea(
+            child: GestureDetector(
+              onTap: () => FocusScope.of(context).unfocus(),
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.symmetric(horizontal: 24),
+                child: Center(
                   child: ConstrainedBox(
                     constraints: BoxConstraints(
                       minHeight: MediaQuery.of(context).size.height -
                           MediaQuery.of(context).padding.top -
                           MediaQuery.of(context).padding.bottom,
+                      maxWidth: 560,
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const SizedBox(height: 16),
+                        const SizedBox(height: 8),
 
-                        // ── Header row: back arrow + progress bar ──────────
-                        Row(
-                          children: [
-                            GestureDetector(
-                              onTap: () {
-                                // Clear stack back to the main login/auth route
-                                locator<NavigationService>().clearStackAndShow(Routes.authView);
-                              },
-                              child: const Icon(
-                                Icons.arrow_back,
-                                color: Colors.white,
-                                size: 22,
-                              ),
-                            ),
-                            const SizedBox(width: 16),
-                            Expanded(
-                              child: ClipRRect(
-                                borderRadius: BorderRadius.circular(10),
-                                child: LinearProgressIndicator(
-                                  value: 0.8, // 80% progress
-                                  minHeight: 5,
-                                  backgroundColor:
-                                      Colors.white.withValues(alpha: 0.2),
-                                  valueColor:
-                                      const AlwaysStoppedAnimation<Color>(
-                                          Colors.white),
-                                ),
-                              ),
-                            ),
-                          ],
+                        // ── Back ───────────────────────────────────────────
+                        IconButton(
+                          onPressed: () {
+                            // Clear stack back to the main login/auth route
+                            locator<NavigationService>()
+                                .clearStackAndShow(Routes.authView);
+                          },
+                          style: IconButton.styleFrom(
+                            minimumSize: const Size(44, 44),
+                            padding: EdgeInsets.zero,
+                            foregroundColor: bs.textPrimary,
+                          ),
+                          icon: const Icon(Icons.arrow_back, size: 22),
                         ),
 
-                        const SizedBox(height: 40),
+                        const SizedBox(height: 24),
 
                         // ── Title ──────────────────────────────────────────
                         Text(
                           'Verify your Email',
-                          style: GoogleFonts.redHatDisplay(
-                            color: Colors.white,
-                            fontSize: 28,
-                            fontWeight: FontWeight.bold,
-                            height: 1.2,
-                          ),
+                          style: AppTextStyles.heading1(color: bs.textPrimary)
+                              .copyWith(fontSize: 28),
                         ),
                         const SizedBox(height: 8),
                         Text(
                           'We\'ve sent a verification link to $displayEmail. Please click the link inside the email to activate your account.',
-                          style: GoogleFonts.redHatDisplay(
-                            color: Colors.white.withValues(alpha: 0.55),
-                            fontSize: 14,
-                            fontWeight: FontWeight.w400,
-                          ),
-                        ),
-
-                        const SizedBox(height: 48),
-
-                        // ── Verification Status Card / Illustration ────────
-                        Center(
-                          child: Container(
-                            padding: const EdgeInsets.all(24),
-                            decoration: BoxDecoration(
-                              color: Colors.white.withValues(alpha: 0.05),
-                              borderRadius: BorderRadius.circular(20),
-                              border: Border.all(
-                                color: Colors.white.withValues(alpha: 0.1),
-                              ),
-                            ),
-                            child: Column(
-                              children: [
-                                const Icon(
-                                  Icons.mark_email_unread_outlined,
-                                  color: Color(0xFF8B6EF5),
-                                  size: 72,
-                                ),
-                                const SizedBox(height: 16),
-                                Text(
-                                  'Awaiting Verification',
-                                  style: GoogleFonts.redHatDisplay(
-                                    color: Colors.white,
-                                    fontSize: 16,
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                ),
-                                const SizedBox(height: 8),
-                                Text(
-                                  'The app will automatically log you in once your email is verified.',
-                                  textAlign: TextAlign.center,
-                                  style: GoogleFonts.redHatDisplay(
-                                    color: Colors.white.withValues(alpha: 0.45),
-                                    fontSize: 12,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
+                          style: AppTextStyles.body(color: bs.textSecondary),
                         ),
 
                         const SizedBox(height: 40),
 
-                        // ── Resend Code ────────────────────────────────────
+                        // ── Verification status ────────────────────────────
+                        Center(
+                          child: Column(
+                            children: [
+                              Container(
+                                width: 64,
+                                height: 64,
+                                decoration: BoxDecoration(
+                                  color: accent.withValues(alpha: 0.12),
+                                  shape: BoxShape.circle,
+                                ),
+                                child: Icon(
+                                  Icons.mark_email_unread_outlined,
+                                  color: accent,
+                                  size: 30,
+                                ),
+                              ),
+                              const SizedBox(height: 16),
+                              Text(
+                                'Awaiting Verification',
+                                style: AppTextStyles.heading3(
+                                        color: bs.textPrimary)
+                                    .copyWith(fontSize: 17),
+                              ),
+                              const SizedBox(height: 8),
+                              Text(
+                                'The app will automatically log you in once your email is verified.',
+                                textAlign: TextAlign.center,
+                                style: AppTextStyles.caption(
+                                    color: bs.textSecondary),
+                              ),
+                            ],
+                          ),
+                        ),
+
+                        const SizedBox(height: 32),
+
+                        // ── Resend ─────────────────────────────────────────
                         Row(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
                             Text(
                               "Didn't get the email? ",
-                              style: TextStyle(
-                                fontSize: 13,
-                                color: Colors.white.withValues(alpha: 0.55),
-                              ),
+                              style: AppTextStyles.caption(
+                                  color: bs.textSecondary),
                             ),
-                            GestureDetector(
-                              onTap: model.isCountdownActive
+                            TextButton(
+                              onPressed: model.isCountdownActive
                                   ? null
                                   : () async {
                                       await model.sendVerificationEmail();
                                       model.startCountdown();
                                       if (!mounted) return;
-                                      ScaffoldMessenger.of(context).showSnackBar(
+                                      ScaffoldMessenger.of(context)
+                                          .showSnackBar(
                                         const SnackBar(
-                                          content: Text("Verification link resent!"),
+                                          content:
+                                              Text("Verification link resent!"),
                                           behavior: SnackBarBehavior.floating,
                                         ),
                                       );
                                     },
+                              style: TextButton.styleFrom(
+                                foregroundColor: accent,
+                                minimumSize: const Size(44, 44),
+                                padding:
+                                    const EdgeInsets.symmetric(horizontal: 8),
+                                textStyle: AppTextStyles.caption(color: accent)
+                                    .copyWith(fontWeight: FontWeight.w600),
+                              ),
                               child: Text(
                                 model.isCountdownActive
                                     ? "Resend in ${model.countdown}s"
                                     : "Resend it.",
-                                style: const TextStyle(
-                                  fontSize: 13,
-                                  color: Color(0xFF8B6EF5), 
-                                  fontWeight: FontWeight.w600,
-                                ),
                               ),
                             ),
                           ],
                         ),
 
-                        const SizedBox(height: 32),
+                        const SizedBox(height: 16),
 
                         // ── Check Status Button ────────────────────────────
-                        SizedBox(
-                          width: double.infinity,
-                          height: 54,
-                          child: ElevatedButton(
-                            onPressed: model.isBusy 
-                                ? null
-                                : () async {
-                                    final isVerified = await model.checkEmailVerificationStatus();
-                                    if (!mounted) return;
-                                    if (isVerified) {
-                                      ScaffoldMessenger.of(context).showSnackBar(
-                                        const SnackBar(
-                                          content: Text("Email verified successfully!"),
-                                          behavior: SnackBarBehavior.floating,
-                                        ),
-                                      );
-                                      locator<NavigationService>().clearStackAndShow(Routes.homeView);
-                                    } else {
-                                      ScaffoldMessenger.of(context).showSnackBar(
-                                        const SnackBar(
-                                          content: Text("Email is not verified yet. Please check your inbox."),
-                                          behavior: SnackBarBehavior.floating,
-                                        ),
-                                      );
-                                    }
-                                  },
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: const Color(0xFF6B4EE6),
-                              foregroundColor: Colors.white,
-                              disabledBackgroundColor:
-                                  const Color(0xFF6B4EE6).withValues(alpha: 0.6),
-                              elevation: 0,
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(16),
-                              ),
-                            ),
-                            child: model.isBusy
-                                ? const SizedBox(
-                                    width: 22,
-                                    height: 22,
-                                    child: CircularProgressIndicator(
-                                      strokeWidth: 2,
-                                      color: Colors.white,
-                                    ),
-                                  )
-                                : Text(
-                                    'Check Verification Status',
-                                    style: GoogleFonts.redHatDisplay(
-                                      fontSize: 16,
-                                      fontWeight: FontWeight.w600,
-                                      color: Colors.white,
-                                    ),
-                                  ),
-                          ),
+                        BitSavePrimaryButton(
+                          label: 'Check Verification Status',
+                          isLoading: model.isBusy,
+                          onPressed: model.isBusy
+                              ? null
+                              : () async {
+                                  final isVerified = await model
+                                      .checkEmailVerificationStatus();
+                                  if (!mounted) return;
+                                  if (isVerified) {
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      const SnackBar(
+                                        content: Text(
+                                            "Email verified successfully!"),
+                                        behavior: SnackBarBehavior.floating,
+                                      ),
+                                    );
+                                    locator<NavigationService>()
+                                        .clearStackAndShow(Routes.homeView);
+                                  } else {
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      const SnackBar(
+                                        content: Text(
+                                            "Email is not verified yet. Please check your inbox."),
+                                        behavior: SnackBarBehavior.floating,
+                                      ),
+                                    );
+                                  }
+                                },
                         ),
                         const SizedBox(height: 24),
                       ],

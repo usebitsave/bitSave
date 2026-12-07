@@ -13,7 +13,6 @@ import '../../../core/utils/local_stotage.dart';
 import '../../../services/authentication_service.dart';
 import '../../../services/profile_picture_service.dart';
 import '../../../state.dart';
-import '../../views/auth/welcome_view.dart';
 
 class StartupViewModel extends BaseViewModel {
   final _navigationService = locator<NavigationService>();
@@ -52,13 +51,7 @@ class StartupViewModel extends BaseViewModel {
         userLoggedIn.value = true;
         _navigationService.clearStackAndShow(Routes.homeView);
       } else {
-        final onboarded =
-            await locator<LocalStorage>().fetch(LocalStorageDir.onboarded);
-        if (onboarded == 'true') {
-          _navigationService.clearTillFirstAndShowView(const WelcomeView());
-        } else {
-          _navigationService.clearStackAndShow(Routes.onboardingView);
-        }
+        _navigationService.clearStackAndShow(Routes.onboardingView);
       }
     } catch (e, st) {
       debugPrint('Startup init error: $e\n$st');

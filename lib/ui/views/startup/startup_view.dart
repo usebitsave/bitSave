@@ -62,7 +62,7 @@ class StartupView extends StackedView<StartupViewModel> {
                           ),
                         ),
                         Image.asset(
-                          'assets/images/bitsaveicon.png',
+                          'assets/images/bitsave_logo_mark.png',
                           width: logoSize,
                           height: logoSize,
                           fit: BoxFit.contain,

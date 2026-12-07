@@ -1,3 +1,6 @@
+import 'dart:convert';
+
+import 'package:crypto/crypto.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 class SecureStorageService {
@@ -16,6 +19,7 @@ class SecureStorageService {
   static const String _keyJwtToken = 'jwt_token';
   static const String _keyUserId = 'user_id';
   static const String _keyUserEmail = 'user_email';
+  static const String _keyTransactionPinHash = 'transaction_pin_hash';
 
   /// Save JWT auth token securely
   Future<void> saveToken(String token) async {
@@ -56,6 +60,24 @@ class SecureStorageService {
   Future<bool> hasToken() async {
     final token = await getToken();
     return token != null && token.isNotEmpty;
+  }
+
+  /// Save the transaction PIN — only its SHA-256 hash is stored, never the
+  /// raw PIN.
+  Future<void> saveTransactionPin(String pin) async {
+    final hash = sha256.convert(utf8.encode(pin)).toString();
+    await _storage.write(key: _keyTransactionPinHash, value: hash);
+  }
+
+  /// Retrieve the stored transaction PIN hash, if a PIN was created.
+  Future<String?> getTransactionPinHash() async {
+    return await _storage.read(key: _keyTransactionPinHash);
+  }
+
+  /// Whether a transaction PIN has been created on this device.
+  Future<bool> hasTransactionPin() async {
+    final hash = await getTransactionPinHash();
+    return hash != null && hash.isNotEmpty;
   }
 
   /// Clear all credentials and tokens

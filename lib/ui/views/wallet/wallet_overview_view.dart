@@ -9,7 +9,9 @@ import '../../common/app_theme.dart';
 import '../../components/bitsave_components.dart';
 import '../activity/transaction_detail_view.dart';
 import '../deposit/deposit_currency_view.dart';
+import '../withdraw/withdraw_naira_view.dart';
 import 'receive_bitcoin_view.dart';
+import 'send_bitcoin_view.dart';
 import 'wallet_setup_view.dart';
 
 class WalletOverviewView extends StatefulWidget {
@@ -27,6 +29,14 @@ class _WalletOverviewViewState extends State<WalletOverviewView> {
   bool _isLoading = true;
   bool _hideBalance = false;
   String? _error;
+  final PageController _walletPageController = PageController();
+  int _walletPage = 0;
+
+  @override
+  void dispose() {
+    _walletPageController.dispose();
+    super.dispose();
+  }
 
   @override
   void initState() {
@@ -50,6 +60,41 @@ class _WalletOverviewViewState extends State<WalletOverviewView> {
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }
+  }
+
+  Widget _buildWalletAction({
+    required BuildContext context,
+    required IconData icon,
+    required String label,
+    required VoidCallback onTap,
+  }) {
+    final bs = context.bsTheme;
+    final accent = bs.isDark ? AppColors.primaryLight : AppColors.primary;
+    return Expanded(
+      child: Column(
+        children: [
+          Material(
+            color: bs.surfaceElevated,
+            shape: CircleBorder(side: BorderSide(color: bs.border)),
+            child: InkWell(
+              customBorder: const CircleBorder(),
+              onTap: onTap,
+              child: SizedBox(
+                width: 56,
+                height: 56,
+                child: Icon(icon, color: accent, size: 24),
+              ),
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            label,
+            style: AppTextStyles.caption(color: bs.textPrimary)
+                .copyWith(fontWeight: FontWeight.w600),
+          ),
+        ],
+      ),
+    );
   }
 
   @override
@@ -77,24 +122,8 @@ class _WalletOverviewViewState extends State<WalletOverviewView> {
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
                 children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text('Wallet',
-                          style: AppTextStyles.heading1(color: bs.textPrimary)),
-                      IconButton(
-                        icon: Icon(
-                          _hideBalance
-                              ? Icons.visibility_off_rounded
-                              : Icons.visibility_rounded,
-                          color: bs.textSecondary,
-                        ),
-                        tooltip: _hideBalance ? 'Show balance' : 'Hide balance',
-                        onPressed: () =>
-                            setState(() => _hideBalance = !_hideBalance),
-                      ),
-                    ],
-                  ),
+                  Text('Wallet',
+                      style: AppTextStyles.heading1(color: bs.textPrimary)),
                   const SizedBox(height: AppSpacing.sm),
                   if (_error != null) ...[
                     BitSaveInfoBanner(
@@ -107,133 +136,292 @@ class _WalletOverviewViewState extends State<WalletOverviewView> {
                     const SizedBox(height: AppSpacing.base),
                   ],
 
-                  // Main Wallet Balance Card
+                  // Main Wallet Balance Card — swipe between BTC and Naira
                   Container(
-                    padding: const EdgeInsets.all(20),
+                    clipBehavior: Clip.antiAlias,
                     decoration: BoxDecoration(
-                      color: bs.surface,
-                      borderRadius: BorderRadius.circular(20),
-                      border: Border.all(color: bs.border),
+                      color: accent,
+                      borderRadius: BorderRadius.circular(28),
                     ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                    child: Stack(
                       children: [
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Text(
-                              'Confirmed Spendable Balance',
-                              style: AppTextStyles.caption(
-                                  color: bs.textSecondary),
+                        // Subtle watermark circles (reference-card motif).
+                        Positioned(
+                          right: -44,
+                          top: -54,
+                          child: Container(
+                            width: 190,
+                            height: 190,
+                            decoration: BoxDecoration(
+                              color: Colors.white.withValues(alpha: 0.07),
+                              shape: BoxShape.circle,
                             ),
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: 10, vertical: 4),
-                              decoration: BoxDecoration(
-                                color: bs.surfaceElevated,
-                                borderRadius: BorderRadius.circular(20),
-                              ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
+                          ),
+                        ),
+                        Positioned(
+                          right: 36,
+                          bottom: -70,
+                          child: Container(
+                            width: 150,
+                            height: 150,
+                            decoration: BoxDecoration(
+                              color: Colors.white.withValues(alpha: 0.05),
+                              shape: BoxShape.circle,
+                            ),
+                          ),
+                        ),
+                        Padding(
+                          padding: const EdgeInsets.all(20),
+                          child: Column(
+                            children: [
+                              Row(
                                 children: [
-                                  Icon(
-                                    _breezService.isSdkLinked
-                                        ? Icons.check_circle_rounded
-                                        : Icons.sync_problem_rounded,
-                                    size: 13,
-                                    color: _breezService.isSdkLinked
-                                        ? AppColors.success
-                                        : AppColors.warning,
+                                  Container(
+                                    width: 36,
+                                    height: 36,
+                                    decoration: BoxDecoration(
+                                      color:
+                                          Colors.white.withValues(alpha: 0.18),
+                                      shape: BoxShape.circle,
+                                    ),
+                                    child: _walletPage == 0
+                                        ? const Icon(
+                                            Icons.currency_bitcoin_rounded,
+                                            color: Colors.white,
+                                            size: 18,
+                                          )
+                                        : const Center(
+                                            child: Text(
+                                              '₦',
+                                              style: TextStyle(
+                                                color: Colors.white,
+                                                fontSize: 16,
+                                                fontWeight: FontWeight.w700,
+                                              ),
+                                            ),
+                                          ),
                                   ),
-                                  const SizedBox(width: 5),
+                                  const SizedBox(width: 10),
                                   Text(
-                                    _breezService.isSdkLinked
-                                        ? 'Ready'
-                                        : 'SDK Pending',
-                                    style: AppTextStyles.label(
-                                      color: _breezService.isSdkLinked
-                                          ? AppColors.success
-                                          : AppColors.warning,
+                                    _walletPage == 0
+                                        ? 'Bitcoin Wallet'
+                                        : 'Naira Wallet',
+                                    style: AppTextStyles.bodyMedium(
+                                            color: Colors.white)
+                                        .copyWith(
+                                            fontSize: 15,
+                                            fontWeight: FontWeight.w700),
+                                  ),
+                                  const Spacer(),
+                                  Material(
+                                    color: Colors.white,
+                                    borderRadius: BorderRadius.circular(20),
+                                    child: InkWell(
+                                      borderRadius: BorderRadius.circular(20),
+                                      onTap: () => setState(
+                                          () => _hideBalance = !_hideBalance),
+                                      child: Padding(
+                                        padding: const EdgeInsets.symmetric(
+                                            horizontal: 12, vertical: 8),
+                                        child: Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            Text(
+                                              _hideBalance
+                                                  ? 'Show Balance'
+                                                  : 'Hide Balance',
+                                              style: const TextStyle(
+                                                color: Color(0xFF130E29),
+                                                fontSize: 12,
+                                                fontWeight: FontWeight.w600,
+                                              ),
+                                            ),
+                                            const SizedBox(width: 6),
+                                            Icon(
+                                              _hideBalance
+                                                  ? Icons.visibility_rounded
+                                                  : Icons
+                                                      .visibility_off_rounded,
+                                              size: 15,
+                                              color: const Color(0xFF130E29),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
                                     ),
                                   ),
                                 ],
                               ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 12),
-                        if (_isLoading && wallet == null)
-                          Padding(
-                            padding: const EdgeInsets.symmetric(vertical: 12),
-                            child: LinearProgressIndicator(
-                              color: accent,
-                              backgroundColor: bs.surfaceElevated,
-                            ),
-                          )
-                        else ...[
-                          FittedBox(
-                            fit: BoxFit.scaleDown,
-                            alignment: Alignment.centerLeft,
-                            child: Text(
-                              _hideBalance
-                                  ? '•••••••• BTC'
-                                  : BitSaveFormatters.formatBtcFromSats(
-                                      confirmedSats),
-                              style:
-                                  AppTextStyles.heading1(color: bs.textPrimary)
-                                      .copyWith(fontSize: 28),
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            _hideBalance
-                                ? '•••••• sats'
-                                : BitSaveFormatters.formatSats(confirmedSats),
-                            style: AppTextStyles.bodyMedium(
-                                color: bs.textSecondary),
-                          ),
-                          const SizedBox(height: 10),
-                          Text(
-                            _hideBalance
-                                ? 'Estimated Naira value: ••••••'
-                                : (estimatedNgn != null
-                                    ? 'Estimated Naira value: ${BitSaveFormatters.formatNgn(estimatedNgn, estimated: true)} (not guaranteed)'
-                                    : 'Estimated Naira value: Exchange rate unavailable'),
-                            style: AppTextStyles.caption(color: bs.textMuted),
-                          ),
-                        ],
-                        const SizedBox(height: 18),
-                        Row(
-                          children: [
-                            Expanded(
-                              child: BitSavePrimaryButton(
-                                label: 'Receive',
-                                icon: Icons.qr_code_2_rounded,
-                                onPressed: () => Navigator.of(context).push(
-                                  MaterialPageRoute(
-                                      builder: (_) =>
-                                          const ReceiveBitcoinView()),
+                              const SizedBox(height: 20),
+                              if (_isLoading && wallet == null)
+                                const Padding(
+                                  padding: EdgeInsets.symmetric(vertical: 12),
+                                  child: LinearProgressIndicator(
+                                    color: Colors.white,
+                                    backgroundColor: Colors.white24,
+                                  ),
+                                )
+                              else
+                                SizedBox(
+                                  height: MediaQuery.textScalerOf(context)
+                                      .scale(84)
+                                      .clamp(84.0, 140.0),
+                                  child: PageView(
+                                    controller: _walletPageController,
+                                    onPageChanged: (index) =>
+                                        setState(() => _walletPage = index),
+                                    children: [
+                                      // BTC page
+                                      Column(
+                                        mainAxisAlignment:
+                                            MainAxisAlignment.center,
+                                        children: [
+                                          FittedBox(
+                                            fit: BoxFit.scaleDown,
+                                            child: Text(
+                                              _hideBalance
+                                                  ? '•••••••• BTC'
+                                                  : BitSaveFormatters
+                                                      .formatBtcFromSats(
+                                                          confirmedSats),
+                                              style: AppTextStyles.heading1(
+                                                      color: Colors.white)
+                                                  .copyWith(fontSize: 34),
+                                            ),
+                                          ),
+                                          const SizedBox(height: 4),
+                                          Text(
+                                            _hideBalance
+                                                ? '•••••• sats'
+                                                : BitSaveFormatters.formatSats(
+                                                    confirmedSats),
+                                            style: AppTextStyles.bodyMedium(
+                                                color: Colors.white
+                                                    .withValues(alpha: 0.75)),
+                                          ),
+                                        ],
+                                      ),
+                                      // Naira page
+                                      Column(
+                                        mainAxisAlignment:
+                                            MainAxisAlignment.center,
+                                        children: [
+                                          FittedBox(
+                                            fit: BoxFit.scaleDown,
+                                            child: Text(
+                                              _hideBalance
+                                                  ? '•••••••• NGN'
+                                                  : (estimatedNgn != null
+                                                      ? BitSaveFormatters
+                                                          .formatNgn(
+                                                              estimatedNgn,
+                                                              estimated: true)
+                                                      : 'Rate unavailable'),
+                                              style: AppTextStyles.heading1(
+                                                      color: Colors.white)
+                                                  .copyWith(fontSize: 34),
+                                            ),
+                                          ),
+                                          const SizedBox(height: 4),
+                                          Text(
+                                            _hideBalance
+                                                ? 'Balance hidden'
+                                                : 'Est. from ${BitSaveFormatters.formatSats(confirmedSats)}',
+                                            style: AppTextStyles.bodyMedium(
+                                                color: Colors.white
+                                                    .withValues(alpha: 0.75)),
+                                          ),
+                                        ],
+                                      ),
+                                    ],
+                                  ),
                                 ),
-                              ),
-                            ),
-                            const SizedBox(width: AppSpacing.md),
-                            Expanded(
-                              child: BitSaveSecondaryButton(
-                                label: 'Deposit',
-                                icon: Icons.add_rounded,
-                                borderColor: bs.border,
-                                textColor: bs.textPrimary,
-                                onPressed: () => Navigator.of(context).push(
-                                  MaterialPageRoute(
-                                      builder: (_) =>
-                                          const DepositCurrencyView()),
-                                ),
-                              ),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
                       ],
                     ),
+                  ),
+                  const SizedBox(height: 12),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: List.generate(2, (index) {
+                      final active = index == _walletPage;
+                      return Semantics(
+                        button: true,
+                        label: index == 0
+                            ? 'Show Bitcoin balance'
+                            : 'Show Naira balance',
+                        child: GestureDetector(
+                          onTap: () {
+                            if (_walletPageController.hasClients) {
+                              _walletPageController.animateToPage(
+                                index,
+                                duration: const Duration(milliseconds: 280),
+                                curve: Curves.easeOutCubic,
+                              );
+                            }
+                          },
+                          child: SizedBox(
+                            width: 28,
+                            height: 28,
+                            child: Center(
+                              child: AnimatedContainer(
+                                duration: const Duration(milliseconds: 200),
+                                width: active ? 20 : 7,
+                                height: 7,
+                                decoration: BoxDecoration(
+                                  color: active ? accent : bs.border,
+                                  borderRadius: BorderRadius.circular(4),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      );
+                    }),
+                  ),
+                  const SizedBox(height: AppSpacing.lg),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      _buildWalletAction(
+                        context: context,
+                        icon: Icons.arrow_outward_rounded,
+                        label: 'Transfer',
+                        onTap: () => Navigator.of(context).push(
+                          MaterialPageRoute(
+                              builder: (_) => const SendBitcoinView()),
+                        ),
+                      ),
+                      _buildWalletAction(
+                        context: context,
+                        icon: Icons.add_rounded,
+                        label: 'Deposit',
+                        onTap: () => Navigator.of(context).push(
+                          MaterialPageRoute(
+                              builder: (_) => const DepositCurrencyView()),
+                        ),
+                      ),
+                      _buildWalletAction(
+                        context: context,
+                        icon: Icons.south_east_rounded,
+                        label: 'Withdraw',
+                        onTap: () => Navigator.of(context).push(
+                          MaterialPageRoute(
+                              builder: (_) => const WithdrawNairaView()),
+                        ),
+                      ),
+                      _buildWalletAction(
+                        context: context,
+                        icon: Icons.qr_code_2_rounded,
+                        label: 'Receive',
+                        onTap: () => Navigator.of(context).push(
+                          MaterialPageRoute(
+                              builder: (_) => const ReceiveBitcoinView()),
+                        ),
+                      ),
+                    ],
                   ),
                   const SizedBox(height: AppSpacing.base),
                   if (!_breezService.isSdkLinked) ...[
@@ -310,23 +498,49 @@ class _WalletOverviewViewState extends State<WalletOverviewView> {
                   ),
                   const SizedBox(height: AppSpacing.lg),
 
-                  // Wallet Activity Summary
+                  // Recent transactions
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Text('Wallet Activity', style: AppTextStyles.heading2()),
-                      Text('${txs.length} recent',
-                          style: AppTextStyles.caption()),
+                      Text(
+                        'Recent transactions',
+                        style: AppTextStyles.caption(color: bs.textSecondary),
+                      ),
+                      Text(
+                        '${txs.length} recent',
+                        style: AppTextStyles.caption(color: bs.textMuted),
+                      ),
                     ],
                   ),
                   const SizedBox(height: AppSpacing.sm),
                   if (txs.isEmpty)
-                    BitSaveCard(
-                      child: BitSaveStatePlaceholder(
-                        icon: Icons.account_balance_wallet_outlined,
-                        title: 'No Wallet Activity Yet',
-                        subtitle:
-                            'Buy Bitcoin with Naira or receive Bitcoin to see your wallet activity here.',
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 40),
+                      child: Center(
+                        child: Column(
+                          children: [
+                            Container(
+                              width: 64,
+                              height: 64,
+                              decoration: BoxDecoration(
+                                color: bs.surfaceElevated,
+                                shape: BoxShape.circle,
+                              ),
+                              child: Icon(
+                                Icons.receipt_long_outlined,
+                                size: 28,
+                                color: bs.textMuted,
+                              ),
+                            ),
+                            const SizedBox(height: 16),
+                            Text(
+                              'There are no transactions available.',
+                              textAlign: TextAlign.center,
+                              style: AppTextStyles.caption(
+                                  color: bs.textSecondary),
+                            ),
+                          ],
+                        ),
                       ),
                     )
                   else

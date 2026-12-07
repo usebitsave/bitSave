@@ -5,13 +5,20 @@ class CodeInputWidget extends StatelessWidget {
   final TextEditingController codeController;
   final Function(String) onCompleted;
 
-  CodeInputWidget({required this.codeController, required this.onCompleted});
+  /// Number of boxes. Defaults to 4 (transaction PIN).
+  final int length;
+
+  CodeInputWidget({
+    required this.codeController,
+    required this.onCompleted,
+    this.length = 4,
+  });
 
   @override
   Widget build(BuildContext context) {
     return PinCodeTextField(
       appContext: context,
-      length: 6,
+      length: length,
       obscureText: false,
       animationType: AnimationType.fade,
       textStyle: const TextStyle(color: Colors.white, fontSize: 20),

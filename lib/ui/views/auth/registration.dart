@@ -1,11 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:stacked/stacked.dart';
-import 'package:stacked_services/stacked_services.dart';
 import '../../common/app_colors.dart';
 import '../../components/auth_text_field.dart';
-import '../../../app/app.locator.dart';
-import '../../../app/app.router.dart';
 import 'auth_view.dart';
 import 'auth_viewmodel.dart';
 
@@ -215,11 +212,10 @@ class _RegisterState extends State<RegisterScreen> {
                                       if (_formKey.currentState!.validate()) {
                                         model.register(
                                           fullName: model.firstname.text.trim(),
-                                          onSuccess: () {
-                                            locator<NavigationService>()
-                                                .clearStackAndShow(
-                                                    Routes.homeView);
-                                          },
+                                          // Next step before the dashboard:
+                                          // create the 4-digit transaction PIN.
+                                          onSuccess: () => widget
+                                              .onSwitch(AuthType.createPin),
                                         );
                                       }
                                     },

@@ -18,49 +18,53 @@ class ForgotPasswordView extends ViewModelWidget<AuthViewModel> {
         onBack: () => onSwitch(AuthType.login),
       ),
       body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.all(AppSpacing.lg),
-          children: [
-            Text('Reset your password', style: AppTextStyles.heading1()),
-            const SizedBox(height: AppSpacing.sm),
-            Text(
-              'Enter the email address associated with your BitSave account.',
-              style: AppTextStyles.body(color: AppColors.textSecondary),
-            ),
-            const SizedBox(height: AppSpacing.base),
-            const BitSaveInfoBanner(
-              message:
-                  'Password recovery is awaiting backend endpoint support (/auth/forgot-password). We will not pretend an email was sent until the endpoint is active.',
-              icon: Icons.info_outline_rounded,
-              color: AppColors.warning,
-            ),
-            const SizedBox(height: AppSpacing.base),
-            BitSaveInputField(
-              controller: model.email,
-              label: 'Email address',
-              hint: 'you@example.com',
-              keyboardType: TextInputType.emailAddress,
-            ),
-            const SizedBox(height: AppSpacing.lg),
-            BitSavePrimaryButton(
-              label: 'Request Reset (Endpoint Pending)',
-              onPressed: () {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text(
-                      'Password recovery endpoint is not yet available on the backend.',
+        child: Center(
+            child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 560),
+                child: ListView(
+                  padding: const EdgeInsets.all(AppSpacing.lg),
+                  children: [
+                    Text('Reset your password',
+                        style: AppTextStyles.heading1()),
+                    const SizedBox(height: AppSpacing.sm),
+                    Text(
+                      'Enter the email address associated with your BitSave account.',
+                      style: AppTextStyles.body(color: AppColors.textSecondary),
                     ),
-                  ),
-                );
-              },
-            ),
-            const SizedBox(height: AppSpacing.md),
-            BitSaveSecondaryButton(
-              label: 'Back to Log In',
-              onPressed: () => onSwitch(AuthType.login),
-            ),
-          ],
-        ),
+                    const SizedBox(height: AppSpacing.base),
+                    const BitSaveInfoBanner(
+                      message:
+                          'Password recovery is awaiting backend endpoint support (/auth/forgot-password). We will not pretend an email was sent until the endpoint is active.',
+                      icon: Icons.info_outline_rounded,
+                      color: AppColors.warning,
+                    ),
+                    const SizedBox(height: AppSpacing.base),
+                    BitSaveInputField(
+                      controller: model.email,
+                      label: 'Email address',
+                      hint: 'you@example.com',
+                      keyboardType: TextInputType.emailAddress,
+                    ),
+                    const SizedBox(height: AppSpacing.lg),
+                    BitSavePrimaryButton(
+                      label: 'Request Reset (Endpoint Pending)',
+                      onPressed: () {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                            content: Text(
+                              'Password recovery endpoint is not yet available on the backend.',
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                    const SizedBox(height: AppSpacing.md),
+                    BitSaveSecondaryButton(
+                      label: 'Back to Log In',
+                      onPressed: () => onSwitch(AuthType.login),
+                    ),
+                  ],
+                ))),
       ),
     );
   }

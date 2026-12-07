@@ -63,7 +63,7 @@ void main() {
           'Start small, stay consistent, and watch your Bitcoin grow over time.',
     ),
     'lock': const OnboardingPageItem(
-      imagePath: 'assets/images/bitsaveicon.png',
+      imagePath: 'assets/images/bitsave_logo_mark.png',
       normalText: 'Lock & Build\n',
       highlightedText: 'Your Wealth.',
       subtitle:

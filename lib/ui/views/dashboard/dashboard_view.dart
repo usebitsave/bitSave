@@ -65,13 +65,6 @@ class DashboardView extends StackedView<DashboardViewModel> {
     );
   }
 
-  String _timeGreeting() {
-    final hour = DateTime.now().hour;
-    if (hour < 12) return 'Good morning';
-    if (hour < 17) return 'Good afternoon';
-    return 'Good evening';
-  }
-
   Widget _buildWelcomeHeader(BuildContext context) {
     final bs = context.bsTheme;
 
@@ -98,7 +91,12 @@ class DashboardView extends StackedView<DashboardViewModel> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    '${_timeGreeting()}, $name',
+                    'Welcome',
+                    style: AppTextStyles.caption(color: bs.textSecondary),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    name,
                     style: AppTextStyles.heading3(color: bs.textPrimary)
                         .copyWith(fontSize: 17, fontWeight: FontWeight.w700),
                     overflow: TextOverflow.ellipsis,
@@ -152,41 +150,81 @@ class DashboardView extends StackedView<DashboardViewModel> {
     final bs = context.bsTheme;
     final accent = bs.isDark ? AppColors.primaryLight : AppColors.primary;
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          'Quick Actions',
-          style: AppTextStyles.heading3(color: bs.textPrimary),
-        ),
-        const SizedBox(height: 12),
-        Row(
+    Widget sideAction({
+      required IconData icon,
+      required String label,
+      required VoidCallback onTap,
+    }) {
+      return Expanded(
+        child: Column(
           children: [
-            _QuickActionTile(
-              icon: Icons.add_rounded,
-              label: 'Deposit',
-              color: accent,
-              onTap: () => Navigator.of(context).push(
-                MaterialPageRoute(builder: (_) => const DepositCurrencyView()),
+            Material(
+              color: bs.surfaceElevated,
+              shape: CircleBorder(side: BorderSide(color: bs.border)),
+              child: InkWell(
+                customBorder: const CircleBorder(),
+                onTap: onTap,
+                child: SizedBox(
+                  width: 56,
+                  height: 56,
+                  child: Icon(icon, color: accent, size: 24),
+                ),
               ),
             ),
-            const SizedBox(width: 12),
-            _QuickActionTile(
-              icon: Icons.savings_rounded,
-              label: 'Save',
-              color: accent,
-              onTap: onViewGoals ?? () {},
-            ),
-            const SizedBox(width: 12),
-            _QuickActionTile(
-              icon: Icons.account_balance_rounded,
-              label: 'Withdraw',
-              color: accent,
-              onTap: () => Navigator.of(context).push(
-                MaterialPageRoute(builder: (_) => const WithdrawNairaView()),
-              ),
+            const SizedBox(height: 8),
+            Text(
+              label,
+              style: AppTextStyles.caption(color: bs.textPrimary)
+                  .copyWith(fontWeight: FontWeight.w600),
             ),
           ],
+        ),
+      );
+    }
+
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        sideAction(
+          icon: Icons.savings_rounded,
+          label: 'Save',
+          onTap: onViewGoals ?? () {},
+        ),
+        Expanded(
+          child: Column(
+            children: [
+              Material(
+                color: accent,
+                shape: const CircleBorder(),
+                child: InkWell(
+                  customBorder: const CircleBorder(),
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute(
+                        builder: (_) => const DepositCurrencyView()),
+                  ),
+                  child: const SizedBox(
+                    width: 64,
+                    height: 64,
+                    child:
+                        Icon(Icons.add_rounded, color: Colors.white, size: 30),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                'Deposit',
+                style: AppTextStyles.caption(color: bs.textPrimary)
+                    .copyWith(fontWeight: FontWeight.w600),
+              ),
+            ],
+          ),
+        ),
+        sideAction(
+          icon: Icons.account_balance_rounded,
+          label: 'Withdraw',
+          onTap: () => Navigator.of(context).push(
+            MaterialPageRoute(builder: (_) => const WithdrawNairaView()),
+          ),
         ),
       ],
     );
@@ -530,45 +568,13 @@ class _CurrencyBalanceCarouselState extends State<_CurrencyBalanceCarousel> {
     ];
 
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Text(
-              'Your Savings Balance',
-              style: AppTextStyles.caption(color: bs.textSecondary)
-                  .copyWith(fontWeight: FontWeight.w600),
-            ),
-            TextButton.icon(
-              onPressed: () => setState(() => _hideBalance = !_hideBalance),
-              style: TextButton.styleFrom(
-                foregroundColor: bs.textSecondary,
-                minimumSize: const Size(64, 36),
-                padding: const EdgeInsets.symmetric(horizontal: 8),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                textStyle: AppTextStyles.caption(color: bs.textSecondary)
-                    .copyWith(fontWeight: FontWeight.w600),
-              ),
-              icon: Icon(
-                _hideBalance
-                    ? Icons.visibility_off_rounded
-                    : Icons.visibility_rounded,
-                size: 16,
-              ),
-              label: Text(_hideBalance ? 'Show' : 'Hide'),
-            ),
-          ],
-        ),
-        const SizedBox(height: 10),
         LayoutBuilder(
           builder: (context, constraints) {
-            // Card height follows available width (clamped) instead of a
-            // fixed height that overflows at large text scales.
+            // Height follows available width (clamped) instead of a fixed
+            // height that overflows at large text scales.
             final cardHeight =
-                (constraints.maxWidth * 0.47).clamp(164.0, 196.0);
+                (constraints.maxWidth * 0.52).clamp(168.0, 210.0);
             return SizedBox(
               height: cardHeight,
               child: PageView.builder(
@@ -577,119 +583,99 @@ class _CurrencyBalanceCarouselState extends State<_CurrencyBalanceCarousel> {
                 onPageChanged: (index) => setState(() => _currentPage = index),
                 itemBuilder: (context, index) {
                   final card = cards[index];
-                  return GestureDetector(
-                    onTap: _openOverview,
-                    child: Container(
-                      padding: const EdgeInsets.all(20),
-                      decoration: BoxDecoration(
-                        color: bs.surface,
-                        borderRadius: BorderRadius.circular(20),
-                        border: Border.all(color: bs.border),
-                      ),
+                  return Semantics(
+                    button: true,
+                    label: 'View balance overview',
+                    child: GestureDetector(
+                      onTap: _openOverview,
                       child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                    horizontal: 10, vertical: 5),
-                                decoration: BoxDecoration(
-                                  color: bs.surfaceElevated,
-                                  borderRadius: BorderRadius.circular(20),
-                                ),
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Text(
-                                      card.symbol,
-                                      style: GoogleFonts.redHatDisplay(
-                                        color: bs.textPrimary,
-                                        fontSize: 13,
-                                        fontWeight: FontWeight.w700,
-                                      ),
-                                    ),
-                                    const SizedBox(width: 6),
-                                    Text(
-                                      card.badge,
-                                      style: GoogleFonts.redHatDisplay(
-                                        color: bs.textPrimary,
-                                        fontSize: 11,
-                                        fontWeight: FontWeight.w700,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Text(
-                                    'Overview',
-                                    style: GoogleFonts.redHatDisplay(
-                                      color: bs.textMuted,
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                  ),
-                                  const SizedBox(width: 4),
-                                  Icon(Icons.open_in_new_rounded,
-                                      color: bs.textMuted, size: 14),
-                                ],
-                              ),
-                            ],
-                          ),
-                          Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                card.title,
-                                style: GoogleFonts.redHatDisplay(
-                                  color: bs.textSecondary,
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w500,
-                                ),
-                              ),
-                              const SizedBox(height: 4),
-                              FittedBox(
-                                fit: BoxFit.scaleDown,
-                                alignment: Alignment.centerLeft,
-                                child: Text(
-                                  card.value,
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 12, vertical: 6),
+                            decoration: BoxDecoration(
+                              color: bs.surfaceElevated,
+                              borderRadius: BorderRadius.circular(20),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(
+                                  card.symbol,
                                   style: GoogleFonts.redHatDisplay(
                                     color: bs.textPrimary,
-                                    fontSize: 28,
+                                    fontSize: 13,
                                     fontWeight: FontWeight.w700,
                                   ),
                                 ),
-                              ),
-                            ],
+                                const SizedBox(width: 6),
+                                Text(
+                                  card.title,
+                                  style: GoogleFonts.redHatDisplay(
+                                    color: bs.textPrimary,
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
+                          const SizedBox(height: 12),
                           Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            mainAxisAlignment: MainAxisAlignment.center,
                             children: [
                               Flexible(
-                                child: Text(
-                                  card.subtitle,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: GoogleFonts.redHatDisplay(
-                                    color: bs.textSecondary,
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w600,
+                                child: FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: Text(
+                                    card.value,
+                                    style: GoogleFonts.redHatDisplay(
+                                      color: bs.textPrimary,
+                                      fontSize: 32,
+                                      fontWeight: FontWeight.w700,
+                                    ),
                                   ),
                                 ),
                               ),
-                              const SizedBox(width: 8),
-                              Text(
-                                card.footer,
-                                style: GoogleFonts.redHatDisplay(
+                              IconButton(
+                                onPressed: () => setState(
+                                    () => _hideBalance = !_hideBalance),
+                                tooltip: _hideBalance
+                                    ? 'Show balance'
+                                    : 'Hide balance',
+                                icon: Icon(
+                                  _hideBalance
+                                      ? Icons.visibility_off_rounded
+                                      : Icons.visibility_rounded,
+                                  size: 18,
                                   color: bs.textMuted,
-                                  fontSize: 11,
                                 ),
+                                constraints: const BoxConstraints(
+                                    minWidth: 36, minHeight: 36),
+                                padding: EdgeInsets.zero,
                               ),
                             ],
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            card.subtitle,
+                            textAlign: TextAlign.center,
+                            overflow: TextOverflow.ellipsis,
+                            style: GoogleFonts.redHatDisplay(
+                              color: bs.textSecondary,
+                              fontSize: 13,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            card.footer,
+                            textAlign: TextAlign.center,
+                            style: GoogleFonts.redHatDisplay(
+                              color: bs.textMuted,
+                              fontSize: 11,
+                            ),
                           ),
                         ],
                       ),
@@ -754,62 +740,4 @@ class _BalanceCarouselCardData {
     required this.subtitle,
     required this.footer,
   });
-}
-
-class _QuickActionTile extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  final Color color;
-  final VoidCallback onTap;
-
-  const _QuickActionTile({
-    required this.icon,
-    required this.label,
-    required this.color,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final bs = context.bsTheme;
-    return Expanded(
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(18),
-          child: Container(
-            padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 6),
-            decoration: BoxDecoration(
-              color: bs.surface,
-              borderRadius: BorderRadius.circular(18),
-              border: Border.all(color: bs.border),
-              // Flat in both themes — no shadow.
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Container(
-                  width: 42,
-                  height: 42,
-                  decoration: BoxDecoration(
-                    color: color.withValues(alpha: 0.14),
-                    shape: BoxShape.circle,
-                  ),
-                  child: Icon(icon, color: color, size: 21),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  label,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppTextStyles.caption(color: bs.textPrimary)
-                      .copyWith(fontWeight: FontWeight.w600),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
 }

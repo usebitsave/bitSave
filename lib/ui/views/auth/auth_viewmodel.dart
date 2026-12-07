@@ -14,6 +14,7 @@ import '../../../app/app.locator.dart';
 import '../../../app/app.router.dart';
 import '../../../core/data/models/user_model.dart';
 import '../../../core/data/repositories/repository.dart';
+import '../../../core/services/secure_storage_service.dart';
 import '../../../services/authentication_service.dart';
 import '../../../core/utils/local_store_dir.dart';
 import '../../../core/utils/local_stotage.dart';
@@ -255,7 +256,8 @@ class AuthViewModel extends BaseViewModel {
   Future<void> createPin(String pin, VoidCallback onSuccess) async {
     setBusy(true);
     try {
-      await Future.delayed(const Duration(seconds: 1));
+      // Store only the PIN hash locally; raw PIN is never persisted.
+      await locator<SecureStorageService>().saveTransactionPin(pin);
       onSuccess();
     } catch (e) {
       locator<SnackbarService>().showSnackbar(message: "Failed to create PIN.");

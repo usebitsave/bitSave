@@ -51,7 +51,7 @@ const _pages = <({
         'Start small, stay consistent, and watch your Bitcoin grow over time.',
   ),
   (
-    imagePath: 'assets/images/bitsaveicon.png',
+    imagePath: 'assets/images/bitsave_logo_mark.png',
     cropFactor: 1.0,
     imageAspect: 1.0,
     semanticLabel: 'A shield with a padlock and a piggy bank',
