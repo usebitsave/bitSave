@@ -74,114 +74,105 @@ class _BalanceOverviewViewState extends State<BalanceOverviewView> {
               widget.onToggleHidden?.call(_hidden);
             },
             icon: Icon(
-              _hidden
-                  ? Icons.visibility_off_rounded
-                  : Icons.visibility_rounded,
+              _hidden ? Icons.visibility_off_rounded : Icons.visibility_rounded,
               color: bs.textPrimary,
             ),
             tooltip: _hidden ? 'Show balances' : 'Hide balances',
           ),
         ],
       ),
-      body: ListView(
-        padding: const EdgeInsets.all(AppSpacing.base),
-        children: [
-          Text(
-            'Your total Bitcoin savings expressed across supported display units. Tap any currency to feature it on your Home dashboard.',
-            style: AppTextStyles.caption(color: bs.textSecondary),
-          ),
-          const SizedBox(height: AppSpacing.base),
-          _CurrencyOverviewTile(
-            code: 'NGN',
-            name: 'Nigerian Naira (Estimated)',
-            symbol: '₦',
-            value: _hidden
-                ? '••••••••'
-                : (estNgn != null
-                    ? BitSaveFormatters.formatNgn(estNgn, estimated: true)
-                    : 'Rate unavailable'),
-            contextNote: ngnRate > 0
-                ? '1 BTC ≈ ${BitSaveFormatters.formatNgn(ngnRate)} • $rateTimestamp'
-                : 'Live NGN/BTC rate unavailable',
-            accentColor: AppColors.primaryLight,
-            selected: _selected == BalanceCurrency.ngn,
-            onTap: () => _select(BalanceCurrency.ngn),
-          ),
-          const SizedBox(height: AppSpacing.md),
-          _CurrencyOverviewTile(
-            code: 'USD',
-            name: 'US Dollar (Estimated)',
-            symbol: '\$',
-            value: _hidden
-                ? '••••••••'
-                : (estUsd != null
-                    ? BitSaveFormatters.formatUsd(estUsd, estimated: true)
-                    : 'Rate unavailable'),
-            contextNote: usdRate > 0
-                ? '1 BTC ≈ ${BitSaveFormatters.formatUsd(usdRate)} • $rateTimestamp'
-                : 'Live USD/BTC rate unavailable',
-            accentColor: AppColors.success,
-            selected: _selected == BalanceCurrency.usd,
-            onTap: () => _select(BalanceCurrency.usd),
-          ),
-          const SizedBox(height: AppSpacing.md),
-          _CurrencyOverviewTile(
-            code: 'BTC',
-            name: 'Bitcoin',
-            symbol: '₿',
-            value: _hidden
-                ? '••••••••'
-                : BitSaveFormatters.formatBtcFromSats(confirmedSats),
-            contextNote: estNgn != null
-                ? 'Estimated value: ${BitSaveFormatters.formatNgn(estNgn, estimated: true)}'
-                : 'Underlying Bitcoin balance',
-            accentColor: AppColors.bitcoinOrange,
-            selected: _selected == BalanceCurrency.btc,
-            onTap: () => _select(BalanceCurrency.btc),
-          ),
-          const SizedBox(height: AppSpacing.md),
-          _CurrencyOverviewTile(
-            code: 'SATS',
-            name: 'Satoshis',
-            symbol: '丰',
-            value: _hidden
-                ? '••••••••'
-                : BitSaveFormatters.formatSats(confirmedSats),
-            contextNote: '1 BTC = 100,000,000 sats',
-            accentColor: AppColors.info,
-            selected: _selected == BalanceCurrency.sats,
-            onTap: () => _select(BalanceCurrency.sats),
-          ),
-          const SizedBox(height: AppSpacing.lg),
-          BitSaveInfoBanner(
-            message:
-                'All four cards reflect your single Bitcoin savings balance (${_hidden ? 'hidden' : BitSaveFormatters.formatSats(confirmedSats)}). NGN and USD figures are estimates based on current market rates.',
-            icon: Icons.info_outline_rounded,
-            color: AppColors.info,
-          ),
-        ],
-      ),
+      body: Center(
+          child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 560),
+              child: ListView(
+                padding: const EdgeInsets.all(AppSpacing.base),
+                children: [
+                  Text(
+                    'Tap a currency to feature it on your Home dashboard.',
+                    style: AppTextStyles.caption(color: bs.textSecondary),
+                  ),
+                  const SizedBox(height: AppSpacing.base),
+                  _CurrencyOverviewTile(
+                    name: 'Nigerian Naira (Estimated)',
+                    symbol: '₦',
+                    value: _hidden
+                        ? '••••••••'
+                        : (estNgn != null
+                            ? BitSaveFormatters.formatNgn(estNgn,
+                                estimated: true)
+                            : 'Rate unavailable'),
+                    contextNote: ngnRate > 0
+                        ? '1 BTC ≈ ${BitSaveFormatters.formatNgn(ngnRate)} • $rateTimestamp'
+                        : 'Live NGN/BTC rate unavailable',
+                    selected: _selected == BalanceCurrency.ngn,
+                    onTap: () => _select(BalanceCurrency.ngn),
+                  ),
+                  const SizedBox(height: AppSpacing.md),
+                  _CurrencyOverviewTile(
+                    name: 'US Dollar (Estimated)',
+                    symbol: '\$',
+                    value: _hidden
+                        ? '••••••••'
+                        : (estUsd != null
+                            ? BitSaveFormatters.formatUsd(estUsd,
+                                estimated: true)
+                            : 'Rate unavailable'),
+                    contextNote: usdRate > 0
+                        ? '1 BTC ≈ ${BitSaveFormatters.formatUsd(usdRate)} • $rateTimestamp'
+                        : 'Live USD/BTC rate unavailable',
+                    selected: _selected == BalanceCurrency.usd,
+                    onTap: () => _select(BalanceCurrency.usd),
+                  ),
+                  const SizedBox(height: AppSpacing.md),
+                  _CurrencyOverviewTile(
+                    name: 'Bitcoin',
+                    symbol: '₿',
+                    value: _hidden
+                        ? '••••••••'
+                        : BitSaveFormatters.formatBtcFromSats(confirmedSats),
+                    contextNote: estNgn != null
+                        ? 'Estimated value: ${BitSaveFormatters.formatNgn(estNgn, estimated: true)}'
+                        : 'Underlying Bitcoin balance',
+                    selected: _selected == BalanceCurrency.btc,
+                    onTap: () => _select(BalanceCurrency.btc),
+                  ),
+                  const SizedBox(height: AppSpacing.md),
+                  _CurrencyOverviewTile(
+                    name: 'Satoshis',
+                    symbol: '丰',
+                    value: _hidden
+                        ? '••••••••'
+                        : BitSaveFormatters.formatSats(confirmedSats),
+                    contextNote: '1 BTC = 100,000,000 sats',
+                    selected: _selected == BalanceCurrency.sats,
+                    onTap: () => _select(BalanceCurrency.sats),
+                  ),
+                  const SizedBox(height: AppSpacing.lg),
+                  BitSaveInfoBanner(
+                    message:
+                        'All figures show your single Bitcoin balance. Naira and dollar values are estimates based on current market rates.',
+                    icon: Icons.info_outline_rounded,
+                    color: AppColors.info,
+                  ),
+                ],
+              ))),
     );
   }
 }
 
 class _CurrencyOverviewTile extends StatelessWidget {
-  final String code;
   final String name;
   final String symbol;
   final String value;
   final String contextNote;
-  final Color accentColor;
   final bool selected;
   final VoidCallback onTap;
 
   const _CurrencyOverviewTile({
-    required this.code,
     required this.name,
     required this.symbol,
     required this.value,
     required this.contextNote,
-    required this.accentColor,
     required this.selected,
     required this.onTap,
   });
@@ -189,79 +180,81 @@ class _CurrencyOverviewTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final bs = context.bsTheme;
-    final activeBorder = bs.isDark ? AppColors.primaryLight : AppColors.primary;
+    final accent = bs.isDark ? AppColors.primaryLight : AppColors.primary;
 
-    return BitSaveCard(
+    return InkWell(
       onTap: onTap,
-      border: Border.all(
-        color: selected ? activeBorder : bs.border,
-        width: selected ? 1.6 : 1,
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 46,
-            height: 46,
-            decoration: BoxDecoration(
-              color: accentColor.withValues(alpha: 0.14),
-              borderRadius: BorderRadius.circular(14),
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 14),
+        decoration: BoxDecoration(
+          border: Border(
+            bottom: BorderSide(
+              color: selected ? accent : bs.border.withValues(alpha: 0.6),
+              width: selected ? 2 : 1,
             ),
-            child: Center(
-              child: Text(
-                symbol,
-                style: GoogleFonts.redHatDisplay(
-                  color: accentColor,
-                  fontSize: 20,
-                  fontWeight: FontWeight.w700,
+          ),
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 46,
+              height: 46,
+              decoration: BoxDecoration(
+                color: accent.withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: Center(
+                child: Text(
+                  symbol,
+                  style: GoogleFonts.redHatDisplay(
+                    color: accent,
+                    fontSize: 20,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
               ),
             ),
-          ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Text(
-                      code,
-                      style: AppTextStyles.label(color: accentColor),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    name,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTextStyles.bodyMedium(color: bs.textPrimary)
+                        .copyWith(fontWeight: FontWeight.w600),
+                  ),
+                  const SizedBox(height: 4),
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      value,
+                      style: AppTextStyles.heading2(color: bs.textPrimary)
+                          .copyWith(fontSize: 19),
                     ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        name,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppTextStyles.caption(color: bs.textSecondary),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  value,
-                  style: AppTextStyles.heading2(color: bs.textPrimary)
-                      .copyWith(fontSize: 19),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  contextNote,
-                  style: AppTextStyles.caption(color: bs.textMuted)
-                      .copyWith(fontSize: 11),
-                ),
-              ],
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    contextNote,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTextStyles.caption(color: bs.textMuted),
+                  ),
+                ],
+              ),
             ),
-          ),
-          const SizedBox(width: 8),
-          Icon(
-            selected
-                ? Icons.check_circle_rounded
-                : Icons.chevron_right_rounded,
-            color: selected ? activeBorder : bs.textMuted,
-            size: 22,
-          ),
-        ],
+            const SizedBox(width: 8),
+            Icon(
+              selected
+                  ? Icons.check_circle_rounded
+                  : Icons.chevron_right_rounded,
+              color: selected ? accent : bs.textMuted,
+              size: 22,
+            ),
+          ],
+        ),
       ),
     );
   }

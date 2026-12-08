@@ -6,8 +6,8 @@ import '../common/app_colors.dart';
 /// Shared text field for the login / registration flow.
 ///
 /// Presentation only: the caller owns the [controller], validation and
-/// obscure-state (via [onToggleObscure], which also switches the suffix
-/// between SHOW and HIDE). Designed for the dark auth backgrounds.
+/// obscure-state (via [onToggleObscure], which shows a visibility toggle
+/// icon in the suffix). Designed for the dark auth backgrounds.
 class AuthTextField extends StatelessWidget {
   final String label;
   final String hint;
@@ -92,22 +92,20 @@ class AuthTextField extends StatelessWidget {
             errorStyle: GoogleFonts.redHatDisplay(fontSize: 12),
             suffixIcon: onToggleObscure == null
                 ? null
-                : TextButton(
+                : IconButton(
                     onPressed: onToggleObscure,
-                    style: TextButton.styleFrom(
+                    tooltip: obscureText ? 'Show password' : 'Hide password',
+                    style: IconButton.styleFrom(
                       foregroundColor: kcAccentColor,
-                      minimumSize: const Size(64, 48),
-                      padding: const EdgeInsets.symmetric(horizontal: 12),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      textStyle: GoogleFonts.redHatDisplay(
-                        fontSize: 13,
-                        fontWeight: FontWeight.bold,
-                        letterSpacing: 0.4,
-                      ),
+                      minimumSize: const Size(48, 48),
+                      padding: EdgeInsets.zero,
                     ),
-                    child: Text(obscureText ? 'SHOW' : 'HIDE'),
+                    icon: Icon(
+                      obscureText
+                          ? Icons.visibility_off_outlined
+                          : Icons.visibility_outlined,
+                      size: 20,
+                    ),
                   ),
           ),
           validator: validator,

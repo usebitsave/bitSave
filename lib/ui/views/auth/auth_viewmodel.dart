@@ -253,14 +253,16 @@ class AuthViewModel extends BaseViewModel {
     }
   }
 
-  Future<void> createPin(String pin, VoidCallback onSuccess) async {
+  Future<bool> createPin(String pin, VoidCallback onSuccess) async {
     setBusy(true);
     try {
       // Store only the PIN hash locally; raw PIN is never persisted.
       await locator<SecureStorageService>().saveTransactionPin(pin);
       onSuccess();
+      return true;
     } catch (e) {
       locator<SnackbarService>().showSnackbar(message: "Failed to create PIN.");
+      return false;
     } finally {
       setBusy(false);
     }

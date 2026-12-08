@@ -33,6 +33,73 @@ Date: $dateStr
     );
   }
 
+  String _typeLabel(String raw) {
+    switch (raw.toUpperCase()) {
+      case 'DEPOSIT':
+      case 'NGN_DEPOSIT':
+        return 'Naira Deposit';
+      case 'BUY':
+      case 'PURCHASE':
+      case 'SAVINGS':
+      case 'CONVERSION':
+        return 'Bitcoin Purchase';
+      case 'RECEIVE':
+      case 'INCOMING':
+        return 'Bitcoin Received';
+      case 'SEND':
+      case 'TRANSFER':
+      case 'NOSTR_TRANSFER':
+        return 'Bitcoin Sent';
+      case 'SELL':
+        return 'Bitcoin Sold';
+      case 'WITHDRAWAL':
+        return 'Naira Withdrawal';
+      case 'GOAL_ALLOCATION':
+        return 'Goal Allocation';
+      default:
+        final h = raw.replaceAll('_', ' ').toLowerCase();
+        return h.isEmpty ? 'Transaction' : h[0].toUpperCase() + h.substring(1);
+    }
+  }
+
+  String _statusLabel(String status) {
+    switch (status.toLowerCase()) {
+      case 'completed':
+      case 'successful':
+      case 'success':
+        return 'Successful';
+      case 'pending':
+      case 'processing':
+        return 'Pending';
+      case 'failed':
+        return 'Failed';
+      case 'reversed':
+        return 'Reversed';
+      default:
+        return status.isEmpty
+            ? '—'
+            : status[0].toUpperCase() + status.substring(1);
+    }
+  }
+
+  Color _statusColor(BitSaveThemeColors bs, String status) {
+    switch (status.toLowerCase()) {
+      case 'completed':
+      case 'successful':
+      case 'success':
+        return AppColors.success;
+      case 'pending':
+      case 'processing':
+        return AppColors.warning;
+      case 'failed':
+      case 'reversed':
+      case 'error':
+        return AppColors.error;
+      default:
+        return bs.textSecondary;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final bs = context.bsTheme;
@@ -50,30 +117,89 @@ Date: $dateStr
               child: ListView(
                 padding: const EdgeInsets.all(AppSpacing.base),
                 children: [
-                  Column(
-                    children: [
-                      BitSaveStatusBadge(status: tx.status),
-                      const SizedBox(height: AppSpacing.md),
-                      FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: Text(
-                          BitSaveFormatters.formatSats(tx.btcAmountSats),
-                          style: AppTextStyles.heading1(color: bs.textPrimary)
-                              .copyWith(fontSize: 28),
+                  BitSaveCard(
+                    padding: const EdgeInsets.all(20),
+                    child: Column(
+                      children: [
+                        Row(
+                          children: [
+                            Image.asset(
+                              'assets/images/bitsave_logo_mark.png',
+                              width: 28,
+                              height: 28,
+                            ),
+                            const SizedBox(width: 8),
+                            Text(
+                              'bitSave',
+                              style: AppTextStyles.bodyMedium(
+                                      color: bs.textPrimary)
+                                  .copyWith(fontWeight: FontWeight.w700),
+                            ),
+                            const Spacer(),
+                            Text(
+                              'Transaction Receipt',
+                              style: AppTextStyles.caption(
+                                  color: bs.textSecondary),
+                            ),
+                          ],
                         ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        BitSaveFormatters.formatBtcFromSats(tx.btcAmountSats),
-                        style: AppTextStyles.caption(color: bs.textSecondary),
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        'Value: ${BitSaveFormatters.formatNgn(double.tryParse(tx.fiatAmount) ?? 0.0)}',
-                        style:
-                            AppTextStyles.bodyMedium(color: bs.textSecondary),
-                      ),
-                    ],
+                        const SizedBox(height: 20),
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(
+                            tx.btcAmountSats > 0
+                                ? BitSaveFormatters.formatSats(tx.btcAmountSats)
+                                : BitSaveFormatters.formatNgn(
+                                    double.tryParse(tx.fiatAmount) ?? 0.0),
+                            style: AppTextStyles.heading1(color: bs.textPrimary)
+                                .copyWith(fontSize: 30),
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          _statusLabel(tx.status),
+                          style: AppTextStyles.bodyMedium(
+                                  color: _statusColor(bs, tx.status))
+                              .copyWith(fontWeight: FontWeight.w700),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          dateStr,
+                          style: AppTextStyles.caption(color: bs.textMuted),
+                        ),
+                        const SizedBox(height: 16),
+                        Divider(
+                            color: bs.border.withValues(alpha: 0.6), height: 1),
+                        const SizedBox(height: 8),
+                        BitSaveKeyValueRow(
+                          label: 'Type',
+                          value: _typeLabel(tx.type),
+                        ),
+                        BitSaveKeyValueRow(
+                          label: 'Provider / Network',
+                          value: tx.provider.isEmpty ? 'BitSave' : tx.provider,
+                        ),
+                        BitSaveKeyValueRow(
+                          label: 'Bitcoin Amount',
+                          value: tx.btcAmountSats > 0
+                              ? '${BitSaveFormatters.formatSats(tx.btcAmountSats)} (${BitSaveFormatters.formatBtcFromSats(tx.btcAmountSats)})'
+                              : '—',
+                        ),
+                        BitSaveKeyValueRow(
+                          label: 'Naira Amount',
+                          value: BitSaveFormatters.formatNgn(
+                              double.tryParse(tx.fiatAmount) ?? 0.0),
+                        ),
+                        BitSaveKeyValueRow(
+                          label: 'Reference',
+                          value: tx.id.length > 24
+                              ? '${tx.id.substring(0, 24)}...'
+                              : tx.id,
+                        ),
+                        if (tx.goalId != null && tx.goalId!.isNotEmpty)
+                          BitSaveKeyValueRow(label: 'Goal', value: tx.goalId!),
+                      ],
+                    ),
                   ),
                   const SizedBox(height: AppSpacing.lg),
                   Column(

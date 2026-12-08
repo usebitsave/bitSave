@@ -61,7 +61,8 @@ class _SendBitcoinViewState extends State<SendBitcoinView> {
       if (type != BitcoinAddressType.lightningInvoice &&
           type != BitcoinAddressType.lightningAddress &&
           type != BitcoinAddressType.nostrNpub) {
-        err = 'Enter a valid Lightning invoice (lnbc...), Lightning address, or npub.';
+        err =
+            'Enter a valid Lightning invoice (lnbc...), Lightning address, or npub.';
       }
     } else {
       if (type != BitcoinAddressType.onChainBtc) {
@@ -111,7 +112,8 @@ class _SendBitcoinViewState extends State<SendBitcoinView> {
     if (dest.isEmpty || _validationError != null) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(_validationError ?? 'Please enter a valid destination.'),
+          content:
+              Text(_validationError ?? 'Please enter a valid destination.'),
         ),
       );
       return;
@@ -120,14 +122,16 @@ class _SendBitcoinViewState extends State<SendBitcoinView> {
     final sats = int.tryParse(_amountController.text.trim()) ?? 0;
     if (sats <= 0 && _detectedType != BitcoinAddressType.lightningInvoice) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please enter an amount in sats greater than 0.')),
+        const SnackBar(
+            content: Text('Please enter an amount in sats greater than 0.')),
       );
       return;
     }
 
     if (sats > _breezService.confirmedSats && _breezService.isSdkLinked) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Insufficient confirmed Bitcoin balance.')),
+        const SnackBar(
+            content: Text('Insufficient confirmed Bitcoin balance.')),
       );
       return;
     }
@@ -173,20 +177,29 @@ class _SendBitcoinViewState extends State<SendBitcoinView> {
           }
         },
       ),
-      body: switch (_step) {
-        _SendStep.input => _buildInputStep(),
-        _SendStep.review => _buildReviewStep(),
-        _SendStep.result => _buildResultStep(),
-      },
+      // Cap width so the flow stays balanced on large screens.
+      body: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 560),
+          child: switch (_step) {
+            _SendStep.input => _buildInputStep(),
+            _SendStep.review => _buildReviewStep(),
+            _SendStep.result => _buildResultStep(),
+          },
+        ),
+      ),
     );
   }
 
   Widget _buildInputStep() {
+    final bs = context.bsTheme;
+    final accent = bs.isDark ? AppColors.primaryLight : AppColors.primary;
     final availableSats = _breezService.confirmedSats;
     return ListView(
       padding: const EdgeInsets.all(AppSpacing.base),
       children: [
-        Text('Select Network', style: AppTextStyles.heading3()),
+        Text('Select Network',
+            style: AppTextStyles.heading3(color: bs.textPrimary)),
         const SizedBox(height: AppSpacing.sm),
         BitSaveNetworkSelector(
           isLightning: _isLightning,
@@ -196,36 +209,37 @@ class _SendBitcoinViewState extends State<SendBitcoinView> {
           },
         ),
         const SizedBox(height: AppSpacing.base),
-        BitSaveCard(
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text('Available Balance', style: AppTextStyles.caption()),
-              Text(
-                BitSaveFormatters.formatSats(availableSats),
-                style: AppTextStyles.bodyMedium(color: AppColors.bitcoinOrange),
-              ),
-            ],
-          ),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text('Available Balance',
+                style: AppTextStyles.caption(color: bs.textSecondary)),
+            Text(
+              BitSaveFormatters.formatSats(availableSats),
+              style: AppTextStyles.bodyMedium(color: bs.textPrimary)
+                  .copyWith(fontWeight: FontWeight.w600),
+            ),
+          ],
         ),
         const SizedBox(height: AppSpacing.base),
         BitSaveInputField(
           controller: _destinationController,
-          label: _isLightning ? 'Lightning Invoice or Address' : 'Bitcoin Address',
+          label:
+              _isLightning ? 'Lightning Invoice or Address' : 'Bitcoin Address',
           hint: _isLightning ? 'lnbc... or user@domain.com' : 'bc1q...',
           maxLines: 2,
           suffixIcon: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
               IconButton(
-                icon: const Icon(Icons.qr_code_scanner_rounded,
-                    color: AppColors.primaryLight, size: 20),
+                icon: Icon(Icons.qr_code_scanner_rounded,
+                    color: accent, size: 20),
                 tooltip: 'Scan QR',
                 onPressed: _scanQrCode,
               ),
               IconButton(
-                icon: const Icon(Icons.content_paste_rounded,
-                    color: AppColors.primaryLight, size: 20),
+                icon:
+                    Icon(Icons.content_paste_rounded, color: accent, size: 20),
                 tooltip: 'Paste',
                 onPressed: _pasteFromClipboard,
               ),
@@ -234,7 +248,8 @@ class _SendBitcoinViewState extends State<SendBitcoinView> {
         ),
         if (_validationError != null) ...[
           const SizedBox(height: 6),
-          Text(_validationError!, style: AppTextStyles.caption(color: AppColors.error)),
+          Text(_validationError!,
+              style: AppTextStyles.caption(color: AppColors.error)),
         ],
         const SizedBox(height: AppSpacing.md),
         BitSaveInputField(
@@ -248,18 +263,10 @@ class _SendBitcoinViewState extends State<SendBitcoinView> {
           const SizedBox(height: 6),
           Text(
             'Estimated Naira value: ${BitSaveFormatters.formatNgn(_priceService.satsToNgn(int.parse(_amountController.text)), estimated: true)}',
-            style: AppTextStyles.caption(),
+            style: AppTextStyles.caption(color: bs.textMuted),
           ),
         ],
         const SizedBox(height: AppSpacing.base),
-        BitSaveInfoBanner(
-          message:
-              'Scan a Lightning invoice or Bitcoin address QR code with your camera, or paste it above.',
-          icon: Icons.qr_code_scanner_rounded,
-          color: AppColors.info,
-          actionLabel: 'Scan QR',
-          onAction: _scanQrCode,
-        ),
         const SizedBox(height: AppSpacing.lg),
         BitSavePrimaryButton(
           label: 'Review Transfer',
@@ -276,38 +283,37 @@ class _SendBitcoinViewState extends State<SendBitcoinView> {
     return ListView(
       padding: const EdgeInsets.all(AppSpacing.base),
       children: [
-        BitSaveCard(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text('Transfer Summary', style: AppTextStyles.heading2()),
-              const SizedBox(height: AppSpacing.md),
-              BitSaveKeyValueRow(
-                label: 'Network',
-                value: _isLightning ? 'Lightning Network' : 'Bitcoin On-Chain',
-              ),
-              BitSaveKeyValueRow(
-                label: 'Destination',
-                value: _destinationController.text.trim().length > 22
-                    ? '${_destinationController.text.trim().substring(0, 12)}...${_destinationController.text.trim().substring(_destinationController.text.trim().length - 8)}'
-                    : _destinationController.text.trim(),
-              ),
-              BitSaveKeyValueRow(
-                label: 'Amount',
-                value: BitSaveFormatters.formatSats(sats),
-              ),
-              const BitSaveKeyValueRow(
-                label: 'Estimated Network Fee',
-                value: 'Provided by SDK at send',
-              ),
-              const Divider(color: AppColors.borderDark, height: 24),
-              BitSaveKeyValueRow(
-                label: 'Remaining Balance',
-                value: BitSaveFormatters.formatSats(remaining < 0 ? 0 : remaining),
-                bold: true,
-              ),
-            ],
-          ),
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Transfer Summary',
+                style:
+                    AppTextStyles.heading2(color: context.bsTheme.textPrimary)),
+            const SizedBox(height: AppSpacing.md),
+            BitSaveKeyValueRow(
+              label: 'Network',
+              value: _isLightning ? 'Lightning Network' : 'Bitcoin On-Chain',
+            ),
+            BitSaveKeyValueRow(
+              label: 'Destination',
+              value: _destinationController.text.trim().length > 22
+                  ? '${_destinationController.text.trim().substring(0, 12)}...${_destinationController.text.trim().substring(_destinationController.text.trim().length - 8)}'
+                  : _destinationController.text.trim(),
+            ),
+            BitSaveKeyValueRow(
+              label: 'Amount',
+              value: BitSaveFormatters.formatSats(sats),
+            ),
+            Divider(
+                color: context.bsTheme.border.withValues(alpha: 0.6),
+                height: 24),
+            BitSaveKeyValueRow(
+              label: 'Remaining Balance',
+              value:
+                  BitSaveFormatters.formatSats(remaining < 0 ? 0 : remaining),
+              bold: true,
+            ),
+          ],
         ),
         const SizedBox(height: AppSpacing.base),
         const BitSaveInfoBanner(

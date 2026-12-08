@@ -46,7 +46,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('SHOW/HIDE reflects obscure state and fires toggle',
+  testWidgets('visibility toggle reflects obscure state and fires toggle',
       (tester) async {
     var taps = 0;
     await _pumpField(
@@ -55,8 +55,8 @@ void main() {
       onToggle: () => taps++,
     );
 
-    expect(find.text('SHOW'), findsOneWidget);
-    await tester.tap(find.text('SHOW'));
+    expect(find.byIcon(Icons.visibility_off_outlined), findsOneWidget);
+    await tester.tap(find.byIcon(Icons.visibility_off_outlined));
     await tester.pump();
     expect(taps, 1);
 
@@ -65,8 +65,8 @@ void main() {
       obscure: false,
       onToggle: () => taps++,
     );
-    expect(find.text('HIDE'), findsOneWidget);
-    await tester.tap(find.text('HIDE'));
+    expect(find.byIcon(Icons.visibility_outlined), findsOneWidget);
+    await tester.tap(find.byIcon(Icons.visibility_outlined));
     await tester.pump();
     expect(taps, 2);
   });

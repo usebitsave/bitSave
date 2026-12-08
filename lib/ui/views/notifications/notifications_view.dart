@@ -28,63 +28,70 @@ class NotificationsView extends StatelessWidget {
               if (hasUnread)
                 TextButton(
                   onPressed: service.markAllRead,
-                  child: Text(
-                    'Mark all read',
-                    style: AppTextStyles.caption(color: accent)
+                  style: TextButton.styleFrom(
+                    foregroundColor: accent,
+                    minimumSize: const Size(64, 44),
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                    textStyle: AppTextStyles.caption(color: accent)
                         .copyWith(fontWeight: FontWeight.w600),
                   ),
+                  child: const Text('Mark all read'),
                 ),
             ],
           ),
-          body: items.isEmpty
-              ? const Center(
-                  child: Padding(
-                    padding: EdgeInsets.all(AppSpacing.lg),
-                    child: BitSaveStatePlaceholder(
-                      icon: Icons.notifications_none_rounded,
-                      iconColor: AppColors.primaryLight,
-                      title: 'No notifications yet',
-                      subtitle:
-                          'Updates on your Bitcoin deposits, goal milestones, and account security will appear here.',
-                    ),
-                  ),
-                )
-              : ListView.builder(
-                  padding: const EdgeInsets.all(AppSpacing.base),
-                  itemCount: grouped.length,
-                  itemBuilder: (context, index) {
-                    final section = grouped[index];
-                    return Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Padding(
-                          padding: const EdgeInsets.only(
-                            top: AppSpacing.sm,
-                            bottom: AppSpacing.sm,
-                            left: 4,
-                          ),
-                          child: Text(
-                            section.label,
-                            style: AppTextStyles.caption(
-                              color: bs.textSecondary,
-                            ).copyWith(fontWeight: FontWeight.w700),
-                          ),
+          // Cap width so the layout stays balanced on large screens.
+          body: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 560),
+              child: items.isEmpty
+                  ? Center(
+                      child: Padding(
+                        padding: EdgeInsets.all(AppSpacing.lg),
+                        child: BitSaveStatePlaceholder(
+                          icon: Icons.notifications_none_rounded,
+                          iconColor: bs.textMuted,
+                          title: 'No notifications yet',
+                          subtitle:
+                              'Deposits, goal milestones and security updates will appear here.',
                         ),
-                        ...section.items.map(
-                          (item) => Padding(
-                            padding:
-                                const EdgeInsets.only(bottom: AppSpacing.sm),
-                            child: _NotificationTile(
-                              item: item,
-                              onTap: () => service.markAsRead(item.id),
+                      ),
+                    )
+                  : ListView.builder(
+                      padding: const EdgeInsets.all(AppSpacing.base),
+                      itemCount: grouped.length,
+                      itemBuilder: (context, index) {
+                        final section = grouped[index];
+                        return Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Padding(
+                              padding: const EdgeInsets.only(
+                                top: AppSpacing.sm,
+                                bottom: AppSpacing.sm,
+                                left: 4,
+                              ),
+                              child: Text(
+                                section.label,
+                                style: AppTextStyles.caption(
+                                  color: bs.textSecondary,
+                                ).copyWith(
+                                    fontWeight: FontWeight.w600,
+                                    letterSpacing: 0.4),
+                              ),
                             ),
-                          ),
-                        ),
-                        const SizedBox(height: AppSpacing.xs),
-                      ],
-                    );
-                  },
-                ),
+                            ...section.items.map(
+                              (item) => _NotificationTile(
+                                item: item,
+                                onTap: () => service.markAsRead(item.id),
+                              ),
+                            ),
+                            const SizedBox(height: AppSpacing.xs),
+                          ],
+                        );
+                      },
+                    ),
+            ),
+          ),
         );
       },
     );
@@ -144,24 +151,15 @@ class _NotificationTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final bs = context.bsTheme;
-    final color = _categoryColor(item.category);
-    final icon = _categoryIcon(item.category);
     final accent = bs.isDark ? AppColors.primaryLight : AppColors.primary;
 
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(16),
       child: Container(
-        padding: const EdgeInsets.all(14),
+        padding: const EdgeInsets.symmetric(vertical: 12),
         decoration: BoxDecoration(
-          color: item.isRead
-              ? bs.surface
-              : accent.withValues(alpha: 0.08),
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(
-            color: item.isRead
-                ? bs.border
-                : accent.withValues(alpha: 0.35),
+          border: Border(
+            bottom: BorderSide(color: bs.border.withValues(alpha: 0.6)),
           ),
         ),
         child: Row(
@@ -171,10 +169,11 @@ class _NotificationTile extends StatelessWidget {
               width: 40,
               height: 40,
               decoration: BoxDecoration(
-                color: color.withValues(alpha: 0.14),
+                color: accent.withValues(alpha: 0.12),
                 borderRadius: BorderRadius.circular(12),
               ),
-              child: Icon(icon, color: color, size: 20),
+              child:
+                  Icon(_categoryIcon(item.category), color: accent, size: 19),
             ),
             const SizedBox(width: 12),
             Expanded(
@@ -186,8 +185,11 @@ class _NotificationTile extends StatelessWidget {
                       Expanded(
                         child: Text(
                           item.title,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
                           style: AppTextStyles.body(
-                            color: bs.textPrimary,
+                            color:
+                                item.isRead ? bs.textSecondary : bs.textPrimary,
                           ).copyWith(
                             fontWeight:
                                 item.isRead ? FontWeight.w500 : FontWeight.w700,
@@ -209,16 +211,12 @@ class _NotificationTile extends StatelessWidget {
                   const SizedBox(height: 4),
                   Text(
                     item.message,
-                    style: AppTextStyles.caption(
-                      color: bs.textSecondary,
-                    ),
+                    style: AppTextStyles.caption(color: bs.textSecondary),
                   ),
                   const SizedBox(height: 6),
                   Text(
                     DateFormat('HH:mm • MMM d').format(item.createdAt),
-                    style: AppTextStyles.caption(
-                      color: bs.textMuted,
-                    ).copyWith(fontSize: 11),
+                    style: AppTextStyles.caption(color: bs.textMuted),
                   ),
                 ],
               ),
@@ -227,19 +225,6 @@ class _NotificationTile extends StatelessWidget {
         ),
       ),
     );
-  }
-
-  Color _categoryColor(NotificationCategory category) {
-    switch (category) {
-      case NotificationCategory.deposit:
-        return AppColors.success;
-      case NotificationCategory.goal:
-        return AppColors.primaryLight;
-      case NotificationCategory.security:
-        return AppColors.warning;
-      case NotificationCategory.system:
-        return AppColors.info;
-    }
   }
 
   IconData _categoryIcon(NotificationCategory category) {

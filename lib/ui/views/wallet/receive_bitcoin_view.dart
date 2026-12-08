@@ -59,216 +59,226 @@ class _ReceiveBitcoinViewState extends State<ReceiveBitcoinView> {
 
   @override
   Widget build(BuildContext context) {
+    final bs = context.bsTheme;
     return Scaffold(
-      backgroundColor: context.bsTheme.background,
+      backgroundColor: bs.background,
       appBar: const BitSaveAppBar(title: 'Receive Bitcoin'),
-      body: ListView(
-        padding: const EdgeInsets.all(AppSpacing.base),
-        children: [
-          Text('Choose Network', style: AppTextStyles.heading3()),
-          const SizedBox(height: AppSpacing.sm),
-          BitSaveNetworkSelector(
-            isLightning: _isLightning,
-            onChanged: (val) => setState(() => _isLightning = val),
+      // Cap width so the layout stays balanced on large screens.
+      body: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 560),
+          child: ListView(
+            padding: const EdgeInsets.all(AppSpacing.base),
+            children: [
+              Text('Choose Network',
+                  style: AppTextStyles.heading3(color: bs.textPrimary)),
+              const SizedBox(height: AppSpacing.sm),
+              BitSaveNetworkSelector(
+                isLightning: _isLightning,
+                onChanged: (val) => setState(() => _isLightning = val),
+              ),
+              const SizedBox(height: AppSpacing.md),
+              Text(
+                _isLightning
+                    ? 'Lightning Network is best for fast, low-fee Bitcoin payments using an invoice.'
+                    : 'Bitcoin On-chain sends directly to a Bitcoin address and settles on the Bitcoin blockchain.',
+                style: AppTextStyles.caption(color: bs.textSecondary),
+              ),
+              const SizedBox(height: AppSpacing.base),
+              if (!_breezService.isSdkLinked) ...[
+                const BitSaveInfoBanner(
+                  message:
+                      'Breez SDK is awaiting integration in this build. Live invoice and deposit address generation are disabled so no unverified address is shown.',
+                  icon: Icons.warning_amber_rounded,
+                  color: AppColors.warning,
+                ),
+                const SizedBox(height: AppSpacing.base),
+              ],
+              if (_isLightning)
+                _buildLightningSection()
+              else
+                _buildOnChainSection(),
+              const SizedBox(height: AppSpacing.base),
+              _buildIncomingStatusCard(),
+            ],
           ),
-          const SizedBox(height: AppSpacing.md),
-          BitSaveInfoBanner(
-            message: _isLightning
-                ? 'Lightning Network is best for fast, low-fee Bitcoin payments using an invoice.'
-                : 'Bitcoin On-chain sends directly to a Bitcoin address and settles on the Bitcoin blockchain.',
-            icon: Icons.help_outline_rounded,
-            color: AppColors.info,
-          ),
-          const SizedBox(height: AppSpacing.base),
-
-          if (!_breezService.isSdkLinked) ...[
-            const BitSaveInfoBanner(
-              message:
-                  'Breez SDK is awaiting integration in this build. Live invoice and deposit address generation are disabled so no unverified address is shown.',
-              icon: Icons.warning_amber_rounded,
-              color: AppColors.warning,
-            ),
-            const SizedBox(height: AppSpacing.base),
-          ],
-
-          if (_isLightning) _buildLightningSection() else _buildOnChainSection(),
-
-          const SizedBox(height: AppSpacing.base),
-          _buildIncomingStatusCard(),
-        ],
+        ),
       ),
     );
   }
 
   Widget _buildLightningSection() {
-    return BitSaveCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
+    final bs = context.bsTheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text('Receive via Lightning',
+                style: AppTextStyles.heading3(color: bs.textPrimary)),
+            SegmentedButton<bool>(
+              segments: const [
+                ButtonSegment(value: false, label: Text('BTC')),
+                ButtonSegment(value: true, label: Text('SATS')),
+              ],
+              selected: {_useSats},
+              onSelectionChanged: (sel) {
+                setState(() {
+                  _useSats = sel.first;
+                  _amountController.clear();
+                });
+              },
+            ),
+          ],
+        ),
+        const SizedBox(height: AppSpacing.md),
+        BitSaveInputField(
+          controller: _amountController,
+          label: _useSats ? 'Optional Amount (sats)' : 'Optional Amount (BTC)',
+          hint: _useSats ? 'e.g. 10000' : 'e.g. 0.0001',
+          keyboardType: TextInputType.numberWithOptions(decimal: !_useSats),
+          onChanged: (_) => setState(() {}),
+        ),
+        Builder(builder: (_) {
+          final raw = _amountController.text.trim();
+          if (raw.isEmpty) return const SizedBox.shrink();
+          final sats = _useSats
+              ? (int.tryParse(raw) ?? 0)
+              : ((double.tryParse(raw) ?? 0.0) * 100000000).round();
+          if (sats <= 0) return const SizedBox.shrink();
+          return Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: Text(
+              _useSats
+                  ? 'Equivalent: ${BitSaveFormatters.formatBtcFromSats(sats)}'
+                  : 'Equivalent: ${BitSaveFormatters.formatSats(sats)}',
+              style: AppTextStyles.caption(color: bs.textSecondary)
+                  .copyWith(fontWeight: FontWeight.w600),
+            ),
+          );
+        }),
+        const SizedBox(height: AppSpacing.base),
+        if (_generatedInvoice != null) ...[
+          Center(
+            child: BitSaveQrCard(
+              data: _generatedInvoice!,
+              caption: 'Expires in 60 minutes',
+            ),
+          ),
+          const SizedBox(height: AppSpacing.base),
+          BitSaveCopyRow(label: 'Lightning Invoice', value: _generatedInvoice!),
+          const SizedBox(height: AppSpacing.md),
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text('Receive via Lightning', style: AppTextStyles.heading3()),
-              SegmentedButton<bool>(
-                segments: const [
-                  ButtonSegment(value: false, label: Text('BTC')),
-                  ButtonSegment(value: true, label: Text('SATS')),
-                ],
-                selected: {_useSats},
-                onSelectionChanged: (sel) {
-                  setState(() {
-                    _useSats = sel.first;
-                    _amountController.clear();
-                  });
-                },
+              Expanded(
+                child: BitSaveSecondaryButton(
+                  label: 'Copy Invoice',
+                  icon: Icons.copy_rounded,
+                  onPressed: () {
+                    Clipboard.setData(ClipboardData(text: _generatedInvoice!));
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(content: Text('Invoice copied')),
+                    );
+                  },
+                ),
+              ),
+              const SizedBox(width: AppSpacing.md),
+              Expanded(
+                child: BitSaveSecondaryButton(
+                  label: 'Regenerate',
+                  icon: Icons.refresh_rounded,
+                  onPressed: _generateLightningInvoice,
+                ),
               ),
             ],
           ),
-          const SizedBox(height: AppSpacing.md),
-          BitSaveInputField(
-            controller: _amountController,
-            label: _useSats
-                ? 'Optional Amount (sats)'
-                : 'Optional Amount (BTC)',
-            hint: _useSats ? 'e.g. 10000' : 'e.g. 0.0001',
-            keyboardType: TextInputType.numberWithOptions(decimal: !_useSats),
-            onChanged: (_) => setState(() {}),
+        ] else
+          BitSavePrimaryButton(
+            label: 'Generate Lightning Invoice',
+            icon: Icons.bolt_rounded,
+            isLoading: _isGenerating,
+            onPressed: _generateLightningInvoice,
           ),
-          Builder(builder: (_) {
-            final raw = _amountController.text.trim();
-            if (raw.isEmpty) return const SizedBox.shrink();
-            final sats = _useSats
-                ? (int.tryParse(raw) ?? 0)
-                : ((double.tryParse(raw) ?? 0.0) * 100000000).round();
-            if (sats <= 0) return const SizedBox.shrink();
-            return Padding(
-              padding: const EdgeInsets.only(top: 6),
-              child: Text(
-                _useSats
-                    ? 'Equivalent: ${BitSaveFormatters.formatBtcFromSats(sats)}'
-                    : 'Equivalent: ${BitSaveFormatters.formatSats(sats)}',
-                style: AppTextStyles.caption(color: AppColors.bitcoinOrange)
-                    .copyWith(fontWeight: FontWeight.w600),
-              ),
-            );
-          }),
-          const SizedBox(height: AppSpacing.base),
-          if (_generatedInvoice != null) ...[
-            Center(
-              child: BitSaveQrCard(
-                data: _generatedInvoice!,
-                caption: 'Expires in 60 minutes',
-              ),
-            ),
-            const SizedBox(height: AppSpacing.base),
-            BitSaveCopyRow(label: 'Lightning Invoice', value: _generatedInvoice!),
-            const SizedBox(height: AppSpacing.md),
-            Row(
-              children: [
-                Expanded(
-                  child: BitSaveSecondaryButton(
-                    label: 'Share Invoice',
-                    icon: Icons.share_rounded,
-                    onPressed: () {
-                      Clipboard.setData(ClipboardData(text: _generatedInvoice!));
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('Invoice copied to share')),
-                      );
-                    },
-                  ),
-                ),
-                const SizedBox(width: AppSpacing.md),
-                Expanded(
-                  child: BitSaveSecondaryButton(
-                    label: 'Regenerate',
-                    icon: Icons.refresh_rounded,
-                    onPressed: _generateLightningInvoice,
-                  ),
-                ),
-              ],
-            ),
-          ] else
-            BitSavePrimaryButton(
-              label: 'Generate Lightning Invoice',
-              icon: Icons.bolt_rounded,
-              isLoading: _isGenerating,
-              onPressed: _generateLightningInvoice,
-            ),
-        ],
-      ),
+      ],
     );
   }
 
   Widget _buildOnChainSection() {
-    return BitSaveCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text('On-Chain Deposit Address', style: AppTextStyles.heading3()),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                decoration: BoxDecoration(
-                  color: AppColors.bitcoinOrange.withValues(alpha: 0.15),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Text(
-                  'Bitcoin Mainnet',
-                  style: AppTextStyles.label(color: AppColors.bitcoinOrange),
-                ),
+    final bs = context.bsTheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text('On-Chain Deposit Address',
+                style: AppTextStyles.heading3(color: bs.textPrimary)),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+              decoration: BoxDecoration(
+                color: bs.surfaceElevated,
+                borderRadius: BorderRadius.circular(10),
               ),
-            ],
-          ),
-          const SizedBox(height: AppSpacing.md),
-          if (_onChainAddress != null) ...[
-            Center(child: BitSaveQrCard(data: _onChainAddress!)),
-            const SizedBox(height: AppSpacing.base),
-            BitSaveCopyRow(label: 'Bitcoin Address', value: _onChainAddress!),
-          ] else
-            BitSaveStatePlaceholder(
-              icon: Icons.currency_bitcoin_rounded,
-              iconColor: AppColors.bitcoinOrange,
-              title: 'Address Unavailable',
-              subtitle:
-                  'On-chain deposit addresses will appear here once the Breez SDK is connected.',
+              child: Text(
+                'Bitcoin Mainnet',
+                style: AppTextStyles.label(color: bs.textSecondary),
+              ),
             ),
-          const SizedBox(height: AppSpacing.md),
-          const BitSaveInfoBanner(
-            message:
-                'Only send Bitcoin (BTC) on the Bitcoin network to this address. Sending other assets may result in permanent loss.',
-            icon: Icons.warning_amber_rounded,
-            color: AppColors.warning,
+          ],
+        ),
+        const SizedBox(height: AppSpacing.md),
+        if (_onChainAddress != null) ...[
+          Center(child: BitSaveQrCard(data: _onChainAddress!)),
+          const SizedBox(height: AppSpacing.base),
+          BitSaveCopyRow(label: 'Bitcoin Address', value: _onChainAddress!),
+        ] else
+          BitSaveStatePlaceholder(
+            icon: Icons.currency_bitcoin_rounded,
+            iconColor: bs.textMuted,
+            title: 'Address Unavailable',
+            subtitle:
+                'On-chain deposit addresses will appear here once the Breez SDK is connected.',
           ),
-        ],
-      ),
+        const SizedBox(height: AppSpacing.md),
+        const BitSaveInfoBanner(
+          message:
+              'Only send Bitcoin (BTC) on the Bitcoin network to this address. Sending other assets may result in permanent loss.',
+          icon: Icons.warning_amber_rounded,
+          color: AppColors.warning,
+        ),
+      ],
     );
   }
 
   Widget _buildIncomingStatusCard() {
-    return BitSaveCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text('Incoming Payment Status', style: AppTextStyles.heading3()),
-              BitSaveStatusBadge(
-                status: _incomingStatus == 'idle' ? 'pending' : _incomingStatus,
-              ),
-            ],
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          Text(
-            _incomingStatus == 'idle'
-                ? 'Waiting for an invoice or deposit address to be funded. Payment status updates automatically once confirmed by the network.'
-                : 'Monitoring network for incoming payment...',
-            style: AppTextStyles.caption(),
-          ),
-        ],
-      ),
+    final bs = context.bsTheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text('Incoming Payment Status',
+                style: AppTextStyles.heading3(color: bs.textPrimary)),
+            if (_incomingStatus == 'idle')
+              Text(
+                'Waiting',
+                style: AppTextStyles.caption(color: bs.textMuted)
+                    .copyWith(fontWeight: FontWeight.w600),
+              )
+            else
+              BitSaveStatusBadge(status: _incomingStatus),
+          ],
+        ),
+        const SizedBox(height: AppSpacing.sm),
+        Text(
+          _incomingStatus == 'idle'
+              ? 'Waiting for an invoice or deposit address to be funded. Payment status updates automatically once confirmed by the network.'
+              : 'Monitoring network for incoming payment...',
+          style: AppTextStyles.caption(color: bs.textSecondary),
+        ),
+      ],
     );
   }
 }

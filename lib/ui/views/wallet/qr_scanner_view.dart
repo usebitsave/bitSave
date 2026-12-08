@@ -47,7 +47,8 @@ class _QrScannerViewState extends State<QrScannerView> {
   QrScanResult _parseBitcoinUri(String raw) {
     final lower = raw.toLowerCase();
     if (lower.startsWith('lightning:')) {
-      return QrScanResult(destination: raw.substring('lightning:'.length).trim());
+      return QrScanResult(
+          destination: raw.substring('lightning:'.length).trim());
     }
 
     if (lower.startsWith('bitcoin:')) {
@@ -76,6 +77,9 @@ class _QrScannerViewState extends State<QrScannerView> {
 
   @override
   Widget build(BuildContext context) {
+    // Frame scales with screen width (clamped) instead of a fixed size.
+    final frameSize =
+        (MediaQuery.sizeOf(context).width * 0.72).clamp(200.0, 300.0);
     return Scaffold(
       backgroundColor: Colors.black,
       appBar: BitSaveAppBar(
@@ -113,7 +117,7 @@ class _QrScannerViewState extends State<QrScannerView> {
                     iconColor: AppColors.warning,
                     title: 'Camera Unavailable',
                     subtitle:
-                        'Unable to access the camera on this device (${error.errorCode.name}). You can paste the invoice or address manually.',
+                        'Unable to access the camera on this device. You can paste the invoice or address manually.',
                     actionLabel: 'Enter Manually',
                     onAction: () => Navigator.of(context).pop(),
                   ),
@@ -124,11 +128,11 @@ class _QrScannerViewState extends State<QrScannerView> {
           IgnorePointer(
             child: Center(
               child: Container(
-                width: 250,
-                height: 250,
+                width: frameSize,
+                height: frameSize,
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(24),
-                  border: Border.all(color: AppColors.primaryLight, width: 3),
+                  border: Border.all(color: Colors.white70, width: 2),
                 ),
               ),
             ),
@@ -140,9 +144,8 @@ class _QrScannerViewState extends State<QrScannerView> {
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
               decoration: BoxDecoration(
-                color: Colors.black.withValues(alpha: 0.72),
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: Colors.white24),
+                color: Colors.black.withValues(alpha: 0.55),
+                borderRadius: BorderRadius.circular(20),
               ),
               child: Text(
                 'Point your camera at a Lightning invoice or Bitcoin address QR code.',

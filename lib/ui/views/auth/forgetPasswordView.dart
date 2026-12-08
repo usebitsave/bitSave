@@ -32,9 +32,11 @@ class ForgotPasswordView extends ViewModelWidget<AuthViewModel> {
                       style: AppTextStyles.body(color: AppColors.textSecondary),
                     ),
                     const SizedBox(height: AppSpacing.base),
+                    // TODO(backend): wire to POST /auth/forgot-password
+                    // when the endpoint exists; banner stays honest until then.
                     const BitSaveInfoBanner(
                       message:
-                          'Password recovery is awaiting backend endpoint support (/auth/forgot-password). We will not pretend an email was sent until the endpoint is active.',
+                          'Password recovery is not available yet. This will be enabled once the backend endpoint is live.',
                       icon: Icons.info_outline_rounded,
                       color: AppColors.warning,
                     ),
@@ -47,7 +49,7 @@ class ForgotPasswordView extends ViewModelWidget<AuthViewModel> {
                     ),
                     const SizedBox(height: AppSpacing.lg),
                     BitSavePrimaryButton(
-                      label: 'Request Reset (Endpoint Pending)',
+                      label: 'Request Reset',
                       onPressed: () {
                         ScaffoldMessenger.of(context).showSnackBar(
                           const SnackBar(

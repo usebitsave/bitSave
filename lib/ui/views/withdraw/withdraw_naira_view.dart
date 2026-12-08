@@ -22,7 +22,7 @@ class _WithdrawNairaViewState extends State<WithdrawNairaView> {
 
   final _satsController = TextEditingController();
   final _accountNumberController = TextEditingController();
-  final _bankNameController = TextEditingController(text: 'Access Bank');
+  final _bankNameController = TextEditingController();
 
   _WithdrawStep _step = _WithdrawStep.amount;
 
@@ -53,26 +53,32 @@ class _WithdrawNairaViewState extends State<WithdrawNairaView> {
           }
         },
       ),
-      body: ListView(
-        padding: const EdgeInsets.all(AppSpacing.base),
-        children: [
-          if (!_isProviderAvailable) ...[
-            const BitSaveInfoBanner(
-              message:
-                  'BTC-to-Naira withdrawals are awaiting MavaPay payout provider activation on the backend. You can preview the withdrawal flow below, but real payouts are disabled.',
-              icon: Icons.info_outline_rounded,
-              color: AppColors.warning,
-            ),
-            const SizedBox(height: AppSpacing.base),
-          ],
-          switch (_step) {
-            _WithdrawStep.amount => _buildAmountStep(),
-            _WithdrawStep.quote => _buildQuoteStep(),
-            _WithdrawStep.bankAccount => _buildBankStep(),
-            _WithdrawStep.confirm => _buildConfirmStep(),
-            _WithdrawStep.status => _buildStatusStep(),
-          },
-        ],
+      // Cap width so the flow stays balanced on large screens.
+      body: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 560),
+          child: ListView(
+            padding: const EdgeInsets.all(AppSpacing.base),
+            children: [
+              if (!_isProviderAvailable) ...[
+                const BitSaveInfoBanner(
+                  message:
+                      'BTC-to-Naira withdrawals are not available yet. You can preview the flow below — payouts are disabled until the provider is live.',
+                  icon: Icons.info_outline_rounded,
+                  color: AppColors.warning,
+                ),
+                const SizedBox(height: AppSpacing.base),
+              ],
+              switch (_step) {
+                _WithdrawStep.amount => _buildAmountStep(),
+                _WithdrawStep.quote => _buildQuoteStep(),
+                _WithdrawStep.bankAccount => _buildBankStep(),
+                _WithdrawStep.confirm => _buildConfirmStep(),
+                _WithdrawStep.status => _buildStatusStep(),
+              },
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -85,17 +91,19 @@ class _WithdrawNairaViewState extends State<WithdrawNairaView> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        BitSaveCard(
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text('Available Bitcoin', style: AppTextStyles.caption()),
-              Text(
-                BitSaveFormatters.formatSats(avail),
-                style: AppTextStyles.bodyMedium(color: AppColors.bitcoinOrange),
-              ),
-            ],
-          ),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text('Available Bitcoin',
+                style: AppTextStyles.caption(
+                    color: context.bsTheme.textSecondary)),
+            Text(
+              BitSaveFormatters.formatSats(avail),
+              style:
+                  AppTextStyles.bodyMedium(color: context.bsTheme.textPrimary)
+                      .copyWith(fontWeight: FontWeight.w600),
+            ),
+          ],
         ),
         const SizedBox(height: AppSpacing.base),
         BitSaveInputField(
@@ -110,7 +118,7 @@ class _WithdrawNairaViewState extends State<WithdrawNairaView> {
           estNgn != null
               ? 'Estimated Naira proceeds: ${BitSaveFormatters.formatNgn(estNgn, estimated: true)}'
               : 'Estimated Naira proceeds: Exchange rate unavailable',
-          style: AppTextStyles.caption(),
+          style: AppTextStyles.caption(color: context.bsTheme.textMuted),
         ),
         const SizedBox(height: AppSpacing.xl),
         BitSavePrimaryButton(
@@ -127,22 +135,20 @@ class _WithdrawNairaViewState extends State<WithdrawNairaView> {
     final estNgn = _priceService.satsToNgn(_sats);
     return Column(
       children: [
-        BitSaveCard(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text('Sell Quote Review', style: AppTextStyles.heading3()),
-              const SizedBox(height: AppSpacing.md),
-              BitSaveKeyValueRow(
-                  label: 'Sats to Sell', value: BitSaveFormatters.formatSats(_sats)),
-              BitSaveKeyValueRow(
-                  label: 'Estimated Proceeds',
-                  value: BitSaveFormatters.formatNgn(estNgn, estimated: true)),
-              const BitSaveKeyValueRow(
-                  label: 'Provider Fees', value: 'Confirmed by provider'),
-              const BitSaveKeyValueRow(label: 'Quote Expiry', value: '60s'),
-            ],
-          ),
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Sell Quote Review',
+                style:
+                    AppTextStyles.heading3(color: context.bsTheme.textPrimary)),
+            const SizedBox(height: AppSpacing.md),
+            BitSaveKeyValueRow(
+                label: 'Sats to Sell',
+                value: BitSaveFormatters.formatSats(_sats)),
+            BitSaveKeyValueRow(
+                label: 'Estimated Proceeds',
+                value: BitSaveFormatters.formatNgn(estNgn, estimated: true)),
+          ],
         ),
         const SizedBox(height: AppSpacing.lg),
         BitSavePrimaryButton(
@@ -171,7 +177,20 @@ class _WithdrawNairaViewState extends State<WithdrawNairaView> {
         const SizedBox(height: AppSpacing.lg),
         BitSavePrimaryButton(
           label: 'Continue to Confirmation',
-          onPressed: () => setState(() => _step = _WithdrawStep.confirm),
+          onPressed: () {
+            final bank = _bankNameController.text.trim();
+            final acct = _accountNumberController.text.trim();
+            if (bank.isEmpty || !RegExp(r'^\d{10}$').hasMatch(acct)) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(
+                  content: Text(
+                      'Enter your bank name and a 10-digit account number.'),
+                ),
+              );
+              return;
+            }
+            setState(() => _step = _WithdrawStep.confirm);
+          },
         ),
       ],
     );
@@ -181,24 +200,28 @@ class _WithdrawNairaViewState extends State<WithdrawNairaView> {
     final acct = _accountNumberController.text.trim();
     return Column(
       children: [
-        BitSaveCard(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text('Withdrawal Summary', style: AppTextStyles.heading3()),
-              const SizedBox(height: AppSpacing.md),
-              BitSaveKeyValueRow(
-                  label: 'Amount', value: BitSaveFormatters.formatSats(_sats)),
-              BitSaveKeyValueRow(
-                  label: 'Bank', value: _bankNameController.text.trim()),
-              BitSaveKeyValueRow(
-                label: 'Account',
-                value: acct.isEmpty
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Withdrawal Summary',
+                style:
+                    AppTextStyles.heading3(color: context.bsTheme.textPrimary)),
+            const SizedBox(height: AppSpacing.md),
+            BitSaveKeyValueRow(
+                label: 'Amount to Sell',
+                value: BitSaveFormatters.formatSats(_sats)),
+            BitSaveKeyValueRow(
+                label: 'Bank',
+                value: _bankNameController.text.trim().isEmpty
                     ? 'Not entered'
-                    : BitSaveFormatters.maskAccountNumber(acct),
-              ),
-            ],
-          ),
+                    : _bankNameController.text.trim()),
+            BitSaveKeyValueRow(
+              label: 'Account',
+              value: acct.isEmpty
+                  ? 'Not entered'
+                  : BitSaveFormatters.maskAccountNumber(acct),
+            ),
+          ],
         ),
         const SizedBox(height: AppSpacing.lg),
         BitSavePrimaryButton(

@@ -98,7 +98,8 @@ class _BuyBitcoinFlowViewState extends State<BuyBitcoinFlowView> {
 
   void _startCountdown(BitSaveQuote quote) {
     _timer?.cancel();
-    int secs = 60;
+    // API spec: quotes expire after 15 minutes (API-SPEC §5).
+    int secs = 15 * 60;
     if (quote.expiresAt != null) {
       final diff = quote.expiresAt!.difference(DateTime.now()).inSeconds;
       if (diff > 0) secs = diff;
@@ -199,14 +200,20 @@ class _BuyBitcoinFlowViewState extends State<BuyBitcoinFlowView> {
     return Scaffold(
       backgroundColor: context.bsTheme.background,
       appBar: BitSaveAppBar(title: _stepTitle, onBack: _handleBack),
-      body: switch (_step) {
-        _BuyStep.amount => _buildAmountStep(),
-        _BuyStep.quote => _buildQuoteStep(),
-        _BuyStep.depositMethod => _buildDepositMethodStep(),
-        _BuyStep.bankInstructions => _buildBankInstructionsStep(),
-        _BuyStep.pending => _buildPendingStep(),
-        _BuyStep.receipt => _buildReceiptStep(),
-      },
+      // Cap width so the flow stays balanced on large screens.
+      body: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 560),
+          child: switch (_step) {
+            _BuyStep.amount => _buildAmountStep(),
+            _BuyStep.quote => _buildQuoteStep(),
+            _BuyStep.depositMethod => _buildDepositMethodStep(),
+            _BuyStep.bankInstructions => _buildBankInstructionsStep(),
+            _BuyStep.pending => _buildPendingStep(),
+            _BuyStep.receipt => _buildReceiptStep(),
+          },
+        ),
+      ),
     );
   }
 
@@ -220,8 +227,8 @@ class _BuyBitcoinFlowViewState extends State<BuyBitcoinFlowView> {
       children: [
         const BitSaveInfoBanner(
           message:
-              'Development Preview: Backend quote and deposit endpoints currently return simulated MavaPay responses.',
-          icon: Icons.science_outlined,
+              'Quotes and deposits are simulated until the payment provider is live.',
+          icon: Icons.info_outline_rounded,
           color: AppColors.info,
         ),
         const SizedBox(height: AppSpacing.base),
@@ -235,59 +242,73 @@ class _BuyBitcoinFlowViewState extends State<BuyBitcoinFlowView> {
         const SizedBox(height: AppSpacing.sm),
         Text(
           'Minimum: ₦1,000 • Maximum: ₦5,000,000',
-          style: AppTextStyles.caption(),
+          style: AppTextStyles.caption(color: context.bsTheme.textMuted),
         ),
         const SizedBox(height: AppSpacing.md),
         Wrap(
           spacing: 8,
           runSpacing: 8,
           children: [5000, 10000, 25000, 50000, 100000].map((amt) {
+            final bs = context.bsTheme;
+            final accent =
+                bs.isDark ? AppColors.primaryLight : AppColors.primary;
+            final selected = _enteredAmount == amt.toDouble();
             return ChoiceChip(
               label: Text('₦${NumberFormat('#,##0').format(amt)}'),
-              selected: _enteredAmount == amt.toDouble(),
+              selected: selected,
               onSelected: (_) {
                 _amountController.text = amt.toString();
                 setState(() {});
               },
-              backgroundColor: AppColors.surfaceElevated,
-              selectedColor: AppColors.primaryLight,
-              labelStyle: AppTextStyles.caption(color: Colors.white),
+              backgroundColor: bs.surfaceElevated,
+              selectedColor: accent,
+              side: BorderSide(color: selected ? accent : bs.border),
+              labelStyle: AppTextStyles.caption(
+                color: selected ? Colors.white : bs.textSecondary,
+              ).copyWith(fontWeight: FontWeight.w600),
             );
           }).toList(),
         ),
         const SizedBox(height: AppSpacing.base),
-        BitSaveCard(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text('Estimated Bitcoin', style: AppTextStyles.caption()),
-              const SizedBox(height: 4),
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Estimated Bitcoin',
+                style: AppTextStyles.caption(
+                    color: context.bsTheme.textSecondary)),
+            const SizedBox(height: 4),
+            Text(
+              estSats != null
+                  ? BitSaveFormatters.formatSats(estSats)
+                  : 'Exchange rate unavailable',
+              style: AppTextStyles.heading2(color: context.bsTheme.textPrimary),
+            ),
+            if (estSats != null)
               Text(
-                estSats != null
-                    ? BitSaveFormatters.formatSats(estSats)
-                    : 'Exchange rate unavailable',
-                style: AppTextStyles.heading2(color: AppColors.bitcoinOrange),
+                '${BitSaveFormatters.formatBtcFromSats(estSats)} (Estimated)',
+                style: AppTextStyles.caption(color: context.bsTheme.textMuted),
               ),
-              if (estSats != null)
-                Text(
-                  '${BitSaveFormatters.formatBtcFromSats(estSats)} (Estimated)',
-                  style: AppTextStyles.caption(),
-                ),
-            ],
-          ),
+          ],
         ),
         if (goals.isNotEmpty) ...[
           const SizedBox(height: AppSpacing.base),
-          BitSaveCard(
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14),
+            decoration: BoxDecoration(
+              color: context.bsTheme.surfaceElevated,
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: context.bsTheme.border),
+            ),
             child: DropdownButtonFormField<String?>(
               value: _selectedGoalId,
-              dropdownColor: AppColors.surfaceElevated,
-              decoration: const InputDecoration(
+              dropdownColor: context.bsTheme.surfaceElevated,
+              decoration: InputDecoration(
                 labelText: 'Link to Savings Goal (Optional)',
-                labelStyle: TextStyle(color: Colors.white70),
+                labelStyle:
+                    AppTextStyles.caption(color: context.bsTheme.textSecondary),
                 border: InputBorder.none,
               ),
-              style: AppTextStyles.body(),
+              style: AppTextStyles.body(color: context.bsTheme.textPrimary),
               items: [
                 const DropdownMenuItem<String?>(
                   value: null,
@@ -329,16 +350,21 @@ class _BuyBitcoinFlowViewState extends State<BuyBitcoinFlowView> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text('Conversion Quote', style: AppTextStyles.heading3()),
+                  Text('Conversion Quote',
+                      style: AppTextStyles.heading3(
+                          color: context.bsTheme.textPrimary)),
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                     decoration: BoxDecoration(
                       color: (expired ? AppColors.error : AppColors.warning)
                           .withValues(alpha: 0.15),
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: Text(
-                      expired ? 'Quote Expired' : 'Expires in ${_countdown}s',
+                      expired
+                          ? 'Quote Expired'
+                          : 'Expires in ${_countdown ~/ 60}:${(_countdown % 60).toString().padLeft(2, '0')}',
                       style: AppTextStyles.label(
                         color: expired ? AppColors.error : AppColors.warning,
                       ),
@@ -358,7 +384,6 @@ class _BuyBitcoinFlowViewState extends State<BuyBitcoinFlowView> {
               BitSaveKeyValueRow(
                 label: 'Expected Sats',
                 value: BitSaveFormatters.formatSats(q.btcAmountSats),
-                valueColor: AppColors.bitcoinOrange,
               ),
               BitSaveKeyValueRow(
                 label: 'Exchange Rate (Est.)',
@@ -372,11 +397,9 @@ class _BuyBitcoinFlowViewState extends State<BuyBitcoinFlowView> {
                 label: 'Provider & Conversion Fee',
                 value: BitSaveFormatters.formatNgn(feeAmt),
               ),
-              const BitSaveKeyValueRow(
-                label: 'Network Fee',
-                value: 'Included / per provider',
-              ),
-              const Divider(color: AppColors.borderDark, height: 24),
+              Divider(
+                  color: context.bsTheme.border.withValues(alpha: 0.6),
+                  height: 24),
               BitSaveKeyValueRow(
                 label: 'Total Payable',
                 value: BitSaveFormatters.formatNgn(totalPayable),
@@ -402,6 +425,8 @@ class _BuyBitcoinFlowViewState extends State<BuyBitcoinFlowView> {
   }
 
   Widget _buildDepositMethodStep() {
+    final bs = context.bsTheme;
+    final accent = bs.isDark ? AppColors.primaryLight : AppColors.primary;
     return ListView(
       padding: const EdgeInsets.all(AppSpacing.base),
       children: [
@@ -412,33 +437,45 @@ class _BuyBitcoinFlowViewState extends State<BuyBitcoinFlowView> {
           color: AppColors.info,
         ),
         const SizedBox(height: AppSpacing.base),
-        BitSaveCard(
-          border: Border.all(
-            color: _selectedMethod == 'bank_transfer'
-                ? AppColors.primaryLight
-                : AppColors.borderDark,
-            width: 1.5,
-          ),
+        InkWell(
           onTap: () => setState(() => _selectedMethod = 'bank_transfer'),
-          child: Row(
-            children: [
-              const Icon(Icons.account_balance_rounded,
-                  color: AppColors.primaryLight, size: 28),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('Nigerian Bank Transfer', style: AppTextStyles.heading3()),
-                    Text(
-                      'Transfer exact Naira amount via bank app or USSD',
-                      style: AppTextStyles.caption(),
-                    ),
-                  ],
-                ),
+          child: Container(
+            padding: const EdgeInsets.symmetric(vertical: 14),
+            decoration: BoxDecoration(
+              border: Border(
+                bottom: BorderSide(color: bs.border.withValues(alpha: 0.6)),
               ),
-              const Icon(Icons.check_circle_rounded, color: AppColors.primaryLight),
-            ],
+            ),
+            child: Row(
+              children: [
+                Container(
+                  width: 48,
+                  height: 48,
+                  decoration: BoxDecoration(
+                    color: accent.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: Icon(Icons.account_balance_rounded,
+                      color: accent, size: 22),
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('Nigerian Bank Transfer',
+                          style: AppTextStyles.heading3(color: bs.textPrimary)),
+                      Text(
+                        'Transfer exact Naira amount via bank app or USSD',
+                        style: AppTextStyles.caption(color: bs.textSecondary),
+                      ),
+                    ],
+                  ),
+                ),
+                if (_selectedMethod == 'bank_transfer')
+                  Icon(Icons.check_circle_rounded, color: accent),
+              ],
+            ),
           ),
         ),
         const SizedBox(height: AppSpacing.xl),
@@ -482,7 +519,8 @@ class _BuyBitcoinFlowViewState extends State<BuyBitcoinFlowView> {
         const SizedBox(height: AppSpacing.sm),
         BitSaveCopyRow(
           label: 'Exact Amount to Transfer',
-          value: BitSaveFormatters.formatNgn(double.tryParse(tx.fiatAmount) ?? 0.0),
+          value: BitSaveFormatters.formatNgn(
+              double.tryParse(tx.fiatAmount) ?? 0.0),
         ),
         const SizedBox(height: AppSpacing.sm),
         BitSaveCopyRow(
@@ -494,7 +532,7 @@ class _BuyBitcoinFlowViewState extends State<BuyBitcoinFlowView> {
         const SizedBox(height: AppSpacing.base),
         Text(
           'After completing the bank transfer in your banking app, return to BitSave and tap "I Have Made the Transfer" to check settlement status.',
-          style: AppTextStyles.caption(),
+          style: AppTextStyles.caption(color: context.bsTheme.textSecondary),
         ),
         const SizedBox(height: AppSpacing.lg),
         BitSavePrimaryButton(
@@ -514,38 +552,40 @@ class _BuyBitcoinFlowViewState extends State<BuyBitcoinFlowView> {
     return ListView(
       padding: const EdgeInsets.all(AppSpacing.base),
       children: [
-        BitSaveCard(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text('Order Status', style: AppTextStyles.heading3()),
-                  BitSaveStatusBadge(status: tx.status),
-                ],
-              ),
-              const SizedBox(height: AppSpacing.md),
-              _StageTile(title: '1. Awaiting payment', active: true),
-              _StageTile(
-                title: '2. Payment received',
-                active: tx.status.toLowerCase() != 'awaiting_payment' &&
-                    tx.status.toLowerCase() != 'pending',
-              ),
-              _StageTile(
-                title: '3. Buying Bitcoin',
-                active: tx.status.toLowerCase() == 'buying_bitcoin' ||
-                    tx.status.toLowerCase() == 'completed',
-              ),
-              _StageTile(
-                title: '4. Delivering Bitcoin',
-                active: tx.status.toLowerCase() == 'completed',
-              ),
-              const Divider(color: AppColors.borderDark, height: 24),
-              BitSaveKeyValueRow(label: 'Reference', value: tx.id),
-              BitSaveKeyValueRow(label: 'Last Updated', value: updatedStr),
-            ],
-          ),
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text('Order Status',
+                    style: AppTextStyles.heading3(
+                        color: context.bsTheme.textPrimary)),
+                BitSaveStatusBadge(status: tx.status),
+              ],
+            ),
+            const SizedBox(height: AppSpacing.md),
+            _StageTile(title: '1. Awaiting payment', active: true),
+            _StageTile(
+              title: '2. Payment received',
+              active: tx.status.toLowerCase() != 'awaiting_payment' &&
+                  tx.status.toLowerCase() != 'pending',
+            ),
+            _StageTile(
+              title: '3. Buying Bitcoin',
+              active: tx.status.toLowerCase() == 'buying_bitcoin' ||
+                  tx.status.toLowerCase() == 'completed',
+            ),
+            _StageTile(
+              title: '4. Delivering Bitcoin',
+              active: tx.status.toLowerCase() == 'completed',
+            ),
+            Divider(
+                color: context.bsTheme.border.withValues(alpha: 0.6),
+                height: 24),
+            BitSaveKeyValueRow(label: 'Reference', value: tx.id),
+            BitSaveKeyValueRow(label: 'Last Updated', value: updatedStr),
+          ],
         ),
         const SizedBox(height: AppSpacing.lg),
         BitSavePrimaryButton(
@@ -580,14 +620,17 @@ class _BuyBitcoinFlowViewState extends State<BuyBitcoinFlowView> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text('Order Receipt', style: AppTextStyles.heading2()),
+                  Text('Order Receipt',
+                      style: AppTextStyles.heading2(
+                          color: context.bsTheme.textPrimary)),
                   BitSaveStatusBadge(status: tx.status),
                 ],
               ),
               const SizedBox(height: AppSpacing.md),
               BitSaveKeyValueRow(
                 label: 'Naira Paid',
-                value: BitSaveFormatters.formatNgn(double.tryParse(tx.fiatAmount) ?? 0.0),
+                value: BitSaveFormatters.formatNgn(
+                    double.tryParse(tx.fiatAmount) ?? 0.0),
               ),
               BitSaveKeyValueRow(
                 label: 'Bitcoin Amount',
@@ -596,7 +639,6 @@ class _BuyBitcoinFlowViewState extends State<BuyBitcoinFlowView> {
               BitSaveKeyValueRow(
                 label: 'Sats Amount',
                 value: BitSaveFormatters.formatSats(tx.btcAmountSats),
-                valueColor: AppColors.bitcoinOrange,
               ),
               if (q != null) ...[
                 BitSaveKeyValueRow(
@@ -605,7 +647,8 @@ class _BuyBitcoinFlowViewState extends State<BuyBitcoinFlowView> {
                 ),
                 BitSaveKeyValueRow(
                   label: 'Fees',
-                  value: BitSaveFormatters.formatNgn(double.tryParse(q.fee) ?? 0.0),
+                  value: BitSaveFormatters.formatNgn(
+                      double.tryParse(q.fee) ?? 0.0),
                 ),
               ],
               BitSaveKeyValueRow(label: 'Date & Time', value: timeStr),
@@ -630,6 +673,7 @@ class _StageTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final bs = context.bsTheme;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 6),
       child: Row(
@@ -637,13 +681,13 @@ class _StageTile extends StatelessWidget {
           Icon(
             active ? Icons.check_circle_rounded : Icons.radio_button_unchecked,
             size: 18,
-            color: active ? AppColors.success : Colors.white38,
+            color: active ? AppColors.success : bs.textMuted,
           ),
           const SizedBox(width: 10),
           Text(
             title,
             style: AppTextStyles.body(
-              color: active ? Colors.white : AppColors.textMuted,
+              color: active ? bs.textPrimary : bs.textMuted,
             ),
           ),
         ],
