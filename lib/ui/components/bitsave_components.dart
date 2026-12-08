@@ -364,7 +364,7 @@ class BitSaveStatusBadge extends StatelessWidget {
         icon = Icons.error_rounded;
         break;
       default:
-        color = AppColors.textMuted;
+        color = context.bsTheme.textMuted;
         label = status.isEmpty ? 'Unknown' : status;
         icon = Icons.info_outline_rounded;
     }

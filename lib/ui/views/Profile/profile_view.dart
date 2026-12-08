@@ -46,8 +46,7 @@ class ProfileViewModel extends BaseViewModel {
       profile.value.status == UserStatus.ACTIVE ||
       profile.value.approvalStatus == ApprovalStatus.APPROVED;
 
-  String get verificationLabel =>
-      isVerified ? 'Verified' : 'Pending Verification';
+  String get verificationLabel => isVerified ? 'Verified' : 'Pending';
 
   void copyEmail() {
     if (userEmail == 'Not set') return;
@@ -109,52 +108,133 @@ class ProfileView extends StackedView<ProfileViewModel> {
   @override
   ProfileViewModel viewModelBuilder(BuildContext context) => ProfileViewModel();
 
+  void _push(BuildContext context, Widget page) {
+    Navigator.of(context).push(MaterialPageRoute(builder: (_) => page));
+  }
+
+  Future<void> _confirmLogout(
+      BuildContext context, ProfileViewModel viewModel) async {
+    final bs = context.bsTheme;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Log out of BitSave?'),
+        content: Text(
+          'You will need to sign in again to access your savings and wallet.',
+          style: AppTextStyles.body(color: bs.textSecondary),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            style: TextButton.styleFrom(foregroundColor: AppColors.error),
+            child: const Text('Log Out'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed == true) {
+      await viewModel.logout();
+    }
+  }
+
   @override
   Widget builder(
       BuildContext context, ProfileViewModel viewModel, Widget? child) {
     final bs = context.bsTheme;
     final accent = bs.isDark ? AppColors.primaryLight : AppColors.primary;
+    final verifiedColor =
+        viewModel.isVerified ? AppColors.success : AppColors.warning;
 
     return Scaffold(
       backgroundColor: bs.background,
       body: SafeArea(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(16, 14, 16, 96),
-          // Cap width so the layout stays balanced on large screens.
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 108),
           child: Center(
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 560),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    'Profile',
-                    style: AppTextStyles.heading1(color: bs.textPrimary)
-                        .copyWith(fontSize: 24),
+                  // ── Top Bar ──
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      Text(
+                        'Settings',
+                        style: AppTextStyles.heading1(color: bs.textPrimary)
+                            .copyWith(fontSize: 26),
+                      ),
+                      InkWell(
+                        onTap: () =>
+                            _push(context, const KycVerificationView()),
+                        borderRadius: BorderRadius.circular(20),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 10, vertical: 5),
+                          decoration: BoxDecoration(
+                            color: verifiedColor.withValues(alpha: 0.12),
+                            borderRadius: BorderRadius.circular(20),
+                            border: Border.all(
+                              color: verifiedColor.withValues(alpha: 0.35),
+                            ),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                viewModel.isVerified
+                                    ? Icons.verified_rounded
+                                    : Icons.shield_outlined,
+                                size: 14,
+                                color: verifiedColor,
+                              ),
+                              const SizedBox(width: 5),
+                              Text(
+                                viewModel.verificationLabel,
+                                style:
+                                    AppTextStyles.caption(color: verifiedColor)
+                                        .copyWith(fontWeight: FontWeight.w700),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                   const SizedBox(height: 16),
 
-                  // ── Profile Header (tap anywhere to edit) ──
+                  // ── Account Identity Card ──
                   Material(
                     color: Colors.transparent,
                     child: InkWell(
-                      onTap: () => Navigator.of(context).push(
-                        MaterialPageRoute(
-                          builder: (_) => const PersonalInfoView(),
-                        ),
-                      ),
-                      borderRadius: BorderRadius.circular(20),
+                      onTap: () => _push(context, const PersonalInfoView()),
+                      borderRadius: BorderRadius.circular(22),
                       child: Container(
                         padding: const EdgeInsets.all(16),
                         decoration: BoxDecoration(
                           color: bs.surface,
-                          borderRadius: BorderRadius.circular(20),
+                          borderRadius: BorderRadius.circular(22),
                           border: Border.all(color: bs.border),
+                          boxShadow: bs.isDark
+                              ? null
+                              : [
+                                  BoxShadow(
+                                    color: Colors.black.withValues(alpha: 0.04),
+                                    blurRadius: 16,
+                                    offset: const Offset(0, 4),
+                                  ),
+                                ],
                         ),
                         child: Row(
                           children: [
                             ProfilePicture(
-                              size: 56,
+                              size: 58,
                               fallbackLabel: viewModel.displayName,
                             ),
                             const SizedBox(width: 14),
@@ -167,28 +247,48 @@ class ProfileView extends StackedView<ProfileViewModel> {
                                     style: AppTextStyles.heading3(
                                             color: bs.textPrimary)
                                         .copyWith(
-                                            fontSize: 17,
-                                            fontWeight: FontWeight.w700),
+                                      fontSize: 17,
+                                      fontWeight: FontWeight.w700,
+                                    ),
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                   ),
-                                  const SizedBox(height: 2),
-                                  Text(
-                                    viewModel.userEmail,
-                                    style: AppTextStyles.caption(
-                                        color: bs.textSecondary),
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
+                                  const SizedBox(height: 3),
+                                  Row(
+                                    children: [
+                                      Flexible(
+                                        child: Text(
+                                          viewModel.userEmail,
+                                          style: AppTextStyles.caption(
+                                              color: bs.textSecondary),
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                      ),
+                                      if (viewModel.userEmail != 'Not set') ...[
+                                        const SizedBox(width: 6),
+                                        GestureDetector(
+                                          onTap: viewModel.copyEmail,
+                                          behavior: HitTestBehavior.opaque,
+                                          child: Icon(
+                                            Icons.copy_rounded,
+                                            size: 13,
+                                            color: bs.textMuted,
+                                          ),
+                                        ),
+                                      ],
+                                    ],
                                   ),
                                 ],
                               ),
                             ),
+                            const SizedBox(width: 8),
                             Container(
                               padding: const EdgeInsets.symmetric(
-                                  horizontal: 10, vertical: 6),
+                                  horizontal: 11, vertical: 7),
                               decoration: BoxDecoration(
-                                color: accent.withValues(alpha: 0.10),
-                                borderRadius: BorderRadius.circular(10),
+                                color: accent.withValues(alpha: 0.12),
+                                borderRadius: BorderRadius.circular(12),
                               ),
                               child: Row(
                                 mainAxisSize: MainAxisSize.min,
@@ -210,142 +310,134 @@ class ProfileView extends StackedView<ProfileViewModel> {
                     ),
                   ),
 
+                  const SizedBox(height: 22),
+
+                  // ── APPEARANCE & PREFERENCES ──
+                  _sectionTitle(context, 'PREFERENCES'),
+                  const SizedBox(height: 8),
+                  const _AppearanceCard(),
+                  const SizedBox(height: 10),
+                  _SettingsCard(items: [
+                    _SettingsItem(
+                      icon: Icons.notifications_none_rounded,
+                      label: 'Notifications',
+                      subtitle: 'Transactions, goal reminders & alerts',
+                      onTap: () => _push(
+                        context,
+                        const NotificationPreferencesView(),
+                      ),
+                    ),
+                  ]),
+
                   const SizedBox(height: 20),
 
                   // ── ACCOUNT ──
                   _sectionTitle(context, 'ACCOUNT'),
                   const SizedBox(height: 8),
-                  _SettingsGroup(items: [
+                  _SettingsCard(items: [
+                    _SettingsItem(
+                      icon: Icons.person_outline_rounded,
+                      label: 'Personal Information',
+                      subtitle: 'Name, photo & phone number',
+                      onTap: () => _push(context, const PersonalInfoView()),
+                    ),
                     _SettingsItem(
                       icon: Icons.verified_user_outlined,
                       label: 'Identity Verification',
-                      onTap: () => Navigator.of(context).push(
-                        MaterialPageRoute(
-                            builder: (_) => const KycVerificationView()),
-                      ),
+                      subtitle: 'Phone OTP & NIN verification',
+                      trailingBadge: viewModel.verificationLabel,
+                      trailingBadgeColor: verifiedColor,
+                      onTap: () => _push(context, const KycVerificationView()),
                     ),
                   ]),
 
-                  const SizedBox(height: 18),
+                  const SizedBox(height: 20),
 
                   // ── SECURITY & WALLET ──
                   _sectionTitle(context, 'SECURITY & WALLET'),
                   const SizedBox(height: 8),
-                  _SettingsGroup(items: [
+                  _SettingsCard(items: [
                     _SettingsItem(
                       icon: Icons.lock_outline_rounded,
-                      label: 'Security',
-                      onTap: () => Navigator.of(context).push(
-                        MaterialPageRoute(
-                            builder: (_) => const SecuritySettingsView()),
-                      ),
+                      label: 'Security & PIN',
+                      subtitle: 'Biometrics, 2FA & password',
+                      onTap: () => _push(context, const SecuritySettingsView()),
                     ),
                     _SettingsItem(
                       icon: Icons.backup_rounded,
                       label: 'Wallet & Recovery',
-                      onTap: () => Navigator.of(context).push(
-                        MaterialPageRoute(
-                            builder: (_) => const WalletRecoveryView()),
-                      ),
+                      subtitle: 'Recovery guidance & node sync',
+                      onTap: () => _push(context, const WalletRecoveryView()),
                     ),
                     _SettingsItem(
                       icon: Icons.account_balance_outlined,
                       label: 'Linked Bank Accounts',
-                      onTap: () => Navigator.of(context).push(
-                        MaterialPageRoute(
-                            builder: (_) => const LinkedBankAccountsView()),
-                      ),
+                      subtitle: 'Manage Naira payout destinations',
+                      onTap: () =>
+                          _push(context, const LinkedBankAccountsView()),
                     ),
                   ]),
 
-                  const SizedBox(height: 18),
+                  const SizedBox(height: 20),
 
-                  // ── PREFERENCES ──
-                  _sectionTitle(context, 'PREFERENCES'),
+                  // ── SUPPORT & LEGAL ──
+                  _sectionTitle(context, 'SUPPORT & LEGAL'),
                   const SizedBox(height: 8),
-                  const _AppearanceCard(),
-                  const SizedBox(height: 10),
-                  _SettingsGroup(items: [
-                    _SettingsItem(
-                      icon: Icons.notifications_none_rounded,
-                      label: 'Notifications',
-                      onTap: () => Navigator.of(context).push(
-                        MaterialPageRoute(
-                            builder: (_) =>
-                                const NotificationPreferencesView()),
-                      ),
-                    ),
-                  ]),
-
-                  const SizedBox(height: 18),
-
-                  // ── SUPPORT ──
-                  _sectionTitle(context, 'SUPPORT'),
-                  const SizedBox(height: 8),
-                  _SettingsGroup(items: [
+                  _SettingsCard(items: [
                     _SettingsItem(
                       icon: Icons.help_outline_rounded,
                       label: 'Help & Support',
-                      onTap: () => Navigator.of(context).push(
-                        MaterialPageRoute(
-                            builder: (_) => const HelpSupportView()),
-                      ),
+                      subtitle: 'FAQs and support channels',
+                      onTap: () => _push(context, const HelpSupportView()),
                     ),
-                  ]),
-
-                  const SizedBox(height: 18),
-
-                  // ── LEGAL ──
-                  _sectionTitle(context, 'LEGAL'),
-                  const SizedBox(height: 8),
-                  _SettingsGroup(items: [
                     _SettingsItem(
                       icon: Icons.article_outlined,
-                      label: 'Terms',
+                      label: 'Terms of Service',
+                      subtitle: 'BitSave terms & user agreement',
                       onTap: viewModel.launchTerms,
                     ),
                     _SettingsItem(
                       icon: Icons.privacy_tip_outlined,
-                      label: 'Privacy',
+                      label: 'Privacy Policy',
+                      subtitle: 'How we protect your data',
                       onTap: viewModel.launchPrivacyPolicy,
                     ),
                     _SettingsItem(
                       icon: Icons.info_outline_rounded,
-                      label: 'About BitSave',
-                      onTap: () => Navigator.of(context).push(
-                        MaterialPageRoute(
-                            builder: (_) => const LegalAboutView()),
-                      ),
+                      label: 'Risk Disclosure & About',
+                      subtitle: 'Bitcoin volatility, custody & app info',
+                      onTap: () => _push(context, const LegalAboutView()),
                     ),
                   ]),
 
-                  const SizedBox(height: 18),
+                  const SizedBox(height: 20),
 
                   // ── ACCOUNT ACTIONS ──
                   _sectionTitle(context, 'ACCOUNT ACTIONS'),
                   const SizedBox(height: 8),
-                  _SettingsGroup(items: [
+                  _SettingsCard(items: [
                     _SettingsItem(
                       icon: Icons.logout_rounded,
                       label: viewModel.isBusy ? 'Logging out…' : 'Log Out',
+                      subtitle: 'Sign out on this device',
                       iconColor: AppColors.error,
                       textColor: AppColors.error,
                       showTrailing: false,
-                      onTap: viewModel.isBusy ? () {} : viewModel.logout,
+                      onTap: viewModel.isBusy
+                          ? () {}
+                          : () => _confirmLogout(context, viewModel),
                     ),
                     _SettingsItem(
                       icon: Icons.person_off_outlined,
                       label: 'Close Account',
+                      subtitle: 'Permanently delete your BitSave account',
                       iconColor: AppColors.error,
                       textColor: AppColors.error,
-                      onTap: () => Navigator.of(context).push(
-                        MaterialPageRoute(
-                            builder: (_) => const CloseAccountView()),
-                      ),
+                      onTap: () => _push(context, const CloseAccountView()),
                     ),
                   ]),
 
-                  const SizedBox(height: 18),
+                  const SizedBox(height: 22),
                   Center(
                     child: Text(
                       'BitSave v1.0.0',
@@ -369,14 +461,14 @@ class ProfileView extends StackedView<ProfileViewModel> {
         title,
         style: AppTextStyles.label(color: bs.textMuted).copyWith(
           fontSize: 11.5,
-          letterSpacing: 0.8,
+          letterSpacing: 0.9,
         ),
       ),
     );
   }
 }
 
-/// Inline Appearance selector directly under PREFERENCES (Light / Dark / System).
+/// Unified Appearance segmented control inside a grouped card (Light / Dark / System).
 class _AppearanceCard extends StatelessWidget {
   const _AppearanceCard();
 
@@ -389,7 +481,12 @@ class _AppearanceCard extends StatelessWidget {
       valueListenable: ThemeService.instance.preference,
       builder: (context, current, _) {
         return Container(
-          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: bs.surface,
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: bs.border),
+          ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -416,44 +513,65 @@ class _AppearanceCard extends StatelessWidget {
                               .copyWith(fontWeight: FontWeight.w600),
                         ),
                         Text(
-                          ThemeService.instance.preferenceLabel,
+                          'Sync across onboarding, auth & tabs',
                           style: AppTextStyles.caption(color: bs.textMuted),
                         ),
                       ],
                     ),
                   ),
+                  Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: bs.chipBackground,
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Text(
+                      ThemeService.instance.preferenceLabel,
+                      style: AppTextStyles.label(color: accent)
+                          .copyWith(fontSize: 10.5),
+                    ),
+                  ),
                 ],
               ),
               const SizedBox(height: 12),
-              Row(
-                children: [
-                  _AppearanceChip(
-                    icon: Icons.light_mode_rounded,
-                    label: 'Light',
-                    selected: current == AppThemePreference.light,
-                    accent: accent,
-                    onTap: () => ThemeService.instance
-                        .setPreference(AppThemePreference.light),
-                  ),
-                  const SizedBox(width: 8),
-                  _AppearanceChip(
-                    icon: Icons.dark_mode_rounded,
-                    label: 'Dark',
-                    selected: current == AppThemePreference.dark,
-                    accent: accent,
-                    onTap: () => ThemeService.instance
-                        .setPreference(AppThemePreference.dark),
-                  ),
-                  const SizedBox(width: 8),
-                  _AppearanceChip(
-                    icon: Icons.brightness_auto_rounded,
-                    label: 'System',
-                    selected: current == AppThemePreference.system,
-                    accent: accent,
-                    onTap: () => ThemeService.instance
-                        .setPreference(AppThemePreference.system),
-                  ),
-                ],
+              Container(
+                padding: const EdgeInsets.all(4),
+                decoration: BoxDecoration(
+                  color: bs.background,
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: bs.border),
+                ),
+                child: Row(
+                  children: [
+                    _AppearanceSegment(
+                      icon: Icons.light_mode_rounded,
+                      label: 'Light',
+                      selected: current == AppThemePreference.light,
+                      accent: accent,
+                      onTap: () => ThemeService.instance
+                          .setPreference(AppThemePreference.light),
+                    ),
+                    const SizedBox(width: 4),
+                    _AppearanceSegment(
+                      icon: Icons.dark_mode_rounded,
+                      label: 'Dark',
+                      selected: current == AppThemePreference.dark,
+                      accent: accent,
+                      onTap: () => ThemeService.instance
+                          .setPreference(AppThemePreference.dark),
+                    ),
+                    const SizedBox(width: 4),
+                    _AppearanceSegment(
+                      icon: Icons.brightness_auto_rounded,
+                      label: 'System',
+                      selected: current == AppThemePreference.system,
+                      accent: accent,
+                      onTap: () => ThemeService.instance
+                          .setPreference(AppThemePreference.system),
+                    ),
+                  ],
+                ),
               ),
             ],
           ),
@@ -463,14 +581,14 @@ class _AppearanceCard extends StatelessWidget {
   }
 }
 
-class _AppearanceChip extends StatelessWidget {
+class _AppearanceSegment extends StatelessWidget {
   final IconData icon;
   final String label;
   final bool selected;
   final Color accent;
   final VoidCallback onTap;
 
-  const _AppearanceChip({
+  const _AppearanceSegment({
     required this.icon,
     required this.label,
     required this.selected,
@@ -482,43 +600,42 @@ class _AppearanceChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final bs = context.bsTheme;
     return Expanded(
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(12),
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 160),
-          padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 6),
-          decoration: BoxDecoration(
-            color:
-                selected ? accent.withValues(alpha: 0.14) : bs.surfaceElevated,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(
-              color: selected ? accent : bs.border,
-              width: selected ? 1.5 : 1,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(10),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 180),
+            curve: Curves.easeOut,
+            padding: const EdgeInsets.symmetric(vertical: 9, horizontal: 6),
+            decoration: BoxDecoration(
+              color: selected ? accent : Colors.transparent,
+              borderRadius: BorderRadius.circular(10),
             ),
-          ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(
-                icon,
-                size: 15,
-                color: selected ? accent : bs.textSecondary,
-              ),
-              const SizedBox(width: 5),
-              Flexible(
-                child: Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppTextStyles.caption(
-                    color: selected ? accent : bs.textSecondary,
-                  ).copyWith(
-                    fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(
+                  icon,
+                  size: 15,
+                  color: selected ? Colors.white : bs.textSecondary,
+                ),
+                const SizedBox(width: 5),
+                Flexible(
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTextStyles.caption(
+                      color: selected ? Colors.white : bs.textSecondary,
+                    ).copyWith(
+                      fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                    ),
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
@@ -526,10 +643,10 @@ class _AppearanceChip extends StatelessWidget {
   }
 }
 
-// ── Flat settings group (rows + hairlines, no card) ──────────────────────────
-class _SettingsGroup extends StatelessWidget {
+// ── Grouped Settings Card ────────────────────────────────────────────────────
+class _SettingsCard extends StatelessWidget {
   final List<_SettingsItem> items;
-  const _SettingsGroup({required this.items});
+  const _SettingsCard({required this.items});
 
   @override
   Widget build(BuildContext context) {
@@ -537,48 +654,91 @@ class _SettingsGroup extends StatelessWidget {
     final defaultAccent =
         bs.isDark ? AppColors.primaryLight : AppColors.primary;
 
-    return Column(
-      children: List.generate(items.length, (i) {
-        final item = items[i];
-        final iconCol = item.iconColor ?? defaultAccent;
-        final labelCol = item.textColor ?? bs.textPrimary;
+    return Container(
+      decoration: BoxDecoration(
+        color: bs.surface,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: bs.border),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        children: List.generate(items.length, (i) {
+          final item = items[i];
+          final iconCol = item.iconColor ?? defaultAccent;
+          final labelCol = item.textColor ?? bs.textPrimary;
 
-        return Column(
-          children: [
-            ListTile(
-              leading: Container(
-                width: 36,
-                height: 36,
-                decoration: BoxDecoration(
-                  color: iconCol.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Icon(item.icon, color: iconCol, size: 18),
-              ),
-              title: Text(
-                item.label,
-                style: AppTextStyles.bodyMedium(color: labelCol)
-                    .copyWith(fontWeight: FontWeight.w600),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-              trailing: item.showTrailing
-                  ? Icon(Icons.arrow_forward_ios_rounded,
-                      color: bs.textMuted, size: 14)
-                  : null,
+          return Material(
+            color: Colors.transparent,
+            child: InkWell(
               onTap: item.onTap,
-              contentPadding:
-                  const EdgeInsets.symmetric(horizontal: 4, vertical: 3),
-            ),
-            if (i < items.length - 1)
-              Divider(
-                color: bs.border.withValues(alpha: 0.6),
-                height: 1,
-                indent: 52,
+              child: Padding(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 36,
+                      height: 36,
+                      decoration: BoxDecoration(
+                        color: iconCol.withValues(alpha: 0.12),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Icon(item.icon, color: iconCol, size: 18),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            item.label,
+                            style: AppTextStyles.bodyMedium(color: labelCol)
+                                .copyWith(fontWeight: FontWeight.w600),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          if (item.subtitle != null) ...[
+                            const SizedBox(height: 1),
+                            Text(
+                              item.subtitle!,
+                              style: AppTextStyles.caption(color: bs.textMuted),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                    if (item.trailingBadge != null) ...[
+                      const SizedBox(width: 8),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 8, vertical: 3),
+                        decoration: BoxDecoration(
+                          color: (item.trailingBadgeColor ?? defaultAccent)
+                              .withValues(alpha: 0.12),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Text(
+                          item.trailingBadge!,
+                          style: AppTextStyles.label(
+                            color: item.trailingBadgeColor ?? defaultAccent,
+                          ).copyWith(fontSize: 10.5),
+                        ),
+                      ),
+                    ],
+                    if (item.showTrailing) ...[
+                      const SizedBox(width: 8),
+                      Icon(Icons.chevron_right_rounded,
+                          color: bs.textMuted, size: 20),
+                    ],
+                  ],
+                ),
               ),
-          ],
-        );
-      }),
+            ),
+          );
+        }),
+      ),
     );
   }
 }
@@ -586,16 +746,22 @@ class _SettingsGroup extends StatelessWidget {
 class _SettingsItem {
   final IconData icon;
   final String label;
+  final String? subtitle;
   final Color? iconColor;
   final Color? textColor;
+  final String? trailingBadge;
+  final Color? trailingBadgeColor;
   final bool showTrailing;
   final VoidCallback onTap;
 
   const _SettingsItem({
     required this.icon,
     required this.label,
+    this.subtitle,
     this.iconColor,
     this.textColor,
+    this.trailingBadge,
+    this.trailingBadgeColor,
     this.showTrailing = true,
     required this.onTap,
   });

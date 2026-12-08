@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:stacked/stacked.dart';
 
-import '../../common/app_colors.dart';
+import '../../common/app_theme.dart';
 import '../../components/auth_text_field.dart';
 import 'auth_view.dart';
 import 'auth_viewmodel.dart';
@@ -20,18 +20,22 @@ class LoginScreen extends StatefulWidget {
 class _LoginState extends State<LoginScreen> {
   @override
   Widget build(BuildContext context) {
+    final bs = context.bsTheme;
+    final accent = bs.isDark ? AppColors.primaryLight : AppColors.primary;
+
     return ViewModelBuilder<AuthViewModel>.reactive(
       viewModelBuilder: () => AuthViewModel(),
       builder: (context, model, child) => Scaffold(
+        backgroundColor: bs.background,
         body: Container(
-          decoration: const BoxDecoration(
+          decoration: BoxDecoration(
             gradient: LinearGradient(
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
-              colors: [
-                kcPrimaryColor, // purple
-                Colors.black,
-              ],
+              stops: const [0.0, 0.55],
+              colors: bs.isDark
+                  ? const [Color(0xFF3B2490), AppColors.bgDark]
+                  : const [Color(0xFFECE6FB), AppColors.bgLight],
             ),
           ),
           width: double.infinity,
@@ -56,7 +60,7 @@ class _LoginState extends State<LoginScreen> {
                       Text(
                         'Login to your account',
                         style: GoogleFonts.redHatDisplay(
-                          color: Colors.white,
+                          color: bs.textPrimary,
                           fontSize: 29,
                           fontWeight: FontWeight.bold,
                           height: 1.2,
@@ -66,7 +70,7 @@ class _LoginState extends State<LoginScreen> {
                       Text(
                         "Welcome back! Let's pick up where you left off.",
                         style: GoogleFonts.redHatDisplay(
-                          color: Colors.white.withValues(alpha: 0.55),
+                          color: bs.textSecondary,
                           fontSize: 14,
                           fontWeight: FontWeight.w400,
                           height: 1.4,
@@ -107,7 +111,7 @@ class _LoginState extends State<LoginScreen> {
                         onPressed: () =>
                             widget.onSwitch(AuthType.forgotPassword),
                         style: TextButton.styleFrom(
-                          foregroundColor: kcAccentColor,
+                          foregroundColor: accent,
                           minimumSize: const Size(44, 44),
                           padding: const EdgeInsets.symmetric(horizontal: 8),
                           shape: RoundedRectangleBorder(
@@ -177,10 +181,10 @@ class _LoginState extends State<LoginScreen> {
                                   }
                                 },
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: kcPrimaryColor,
+                            backgroundColor: AppColors.primary,
                             foregroundColor: Colors.white,
                             disabledBackgroundColor:
-                                kcPrimaryColor.withValues(alpha: 0.6),
+                                AppColors.primary.withValues(alpha: 0.6),
                             elevation: 0,
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(28),
@@ -213,7 +217,7 @@ class _LoginState extends State<LoginScreen> {
                             Text(
                               "Don't have an account? ",
                               style: GoogleFonts.redHatDisplay(
-                                color: Colors.white.withValues(alpha: 0.55),
+                                color: bs.textSecondary,
                                 fontSize: 14,
                               ),
                             ),
@@ -222,7 +226,7 @@ class _LoginState extends State<LoginScreen> {
                               child: Text(
                                 'Create an account',
                                 style: GoogleFonts.redHatDisplay(
-                                  color: kcAccentColor,
+                                  color: accent,
                                   fontSize: 14,
                                   fontWeight: FontWeight.w600,
                                 ),

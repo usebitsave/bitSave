@@ -159,7 +159,10 @@ class BitSaveThemeColors extends ThemeExtension<BitSaveThemeColors> {
 
 extension BitSaveThemeContext on BuildContext {
   BitSaveThemeColors get bsTheme =>
-      Theme.of(this).extension<BitSaveThemeColors>() ?? BitSaveThemeColors.dark;
+      Theme.of(this).extension<BitSaveThemeColors>() ??
+      (Theme.of(this).brightness == Brightness.dark
+          ? BitSaveThemeColors.dark
+          : BitSaveThemeColors.light);
   bool get isDarkMode => Theme.of(this).brightness == Brightness.dark;
 }
 

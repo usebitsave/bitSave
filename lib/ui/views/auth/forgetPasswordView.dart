@@ -25,11 +25,13 @@ class ForgotPasswordView extends ViewModelWidget<AuthViewModel> {
                   padding: const EdgeInsets.all(AppSpacing.lg),
                   children: [
                     Text('Reset your password',
-                        style: AppTextStyles.heading1()),
+                        style: AppTextStyles.heading1(
+                            color: context.bsTheme.textPrimary)),
                     const SizedBox(height: AppSpacing.sm),
                     Text(
                       'Enter the email address associated with your BitSave account.',
-                      style: AppTextStyles.body(color: AppColors.textSecondary),
+                      style: AppTextStyles.body(
+                          color: context.bsTheme.textSecondary),
                     ),
                     const SizedBox(height: AppSpacing.base),
                     const BitSaveInfoBanner(

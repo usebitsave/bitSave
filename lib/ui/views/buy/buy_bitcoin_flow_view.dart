@@ -630,6 +630,7 @@ class _StageTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final bs = context.bsTheme;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 6),
       child: Row(
@@ -637,13 +638,13 @@ class _StageTile extends StatelessWidget {
           Icon(
             active ? Icons.check_circle_rounded : Icons.radio_button_unchecked,
             size: 18,
-            color: active ? AppColors.success : Colors.white38,
+            color: active ? AppColors.success : bs.textMuted,
           ),
           const SizedBox(width: 10),
           Text(
             title,
             style: AppTextStyles.body(
-              color: active ? Colors.white : AppColors.textMuted,
+              color: active ? bs.textPrimary : bs.textMuted,
             ),
           ),
         ],

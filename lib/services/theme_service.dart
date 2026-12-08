@@ -9,7 +9,7 @@ enum AppThemePreference { light, dark, system }
 
 /// Central theme manager supporting Light, Dark, and System Default modes
 /// with persistence in [LocalStorage].
-class ThemeService {
+class ThemeService with WidgetsBindingObserver {
   ThemeService._();
 
   static final ThemeService instance = ThemeService._();
@@ -25,6 +25,9 @@ class ThemeService {
   Future<void> init() async {
     if (_initialized) return;
     _initialized = true;
+    try {
+      WidgetsBinding.instance.addObserver(this);
+    } catch (_) {}
 
     try {
       final saved =
@@ -32,6 +35,13 @@ class ThemeService {
       final pref = _parsePreference(saved);
       _applyPreference(pref);
     } catch (_) {
+      _applyPreference(AppThemePreference.system);
+    }
+  }
+
+  @override
+  void didChangePlatformBrightness() {
+    if (preference.value == AppThemePreference.system) {
       _applyPreference(AppThemePreference.system);
     }
   }

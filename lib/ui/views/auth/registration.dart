@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:stacked/stacked.dart';
-import '../../common/app_colors.dart';
+import '../../common/app_theme.dart';
 import '../../components/auth_text_field.dart';
 import 'auth_view.dart';
 import 'auth_viewmodel.dart';
@@ -29,23 +29,25 @@ class _RegisterState extends State<RegisterScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final bs = context.bsTheme;
+    final accent = bs.isDark ? AppColors.primaryLight : AppColors.primary;
+
     return ViewModelBuilder<AuthViewModel>.reactive(
       viewModelBuilder: () => AuthViewModel(),
       builder: (context, model, child) {
         return Scaffold(
-          backgroundColor: const Color(0xFF0F0A1E),
+          backgroundColor: bs.background,
           body: Container(
             width: double.infinity,
             height: double.infinity,
-            decoration: const BoxDecoration(
+            decoration: BoxDecoration(
               gradient: LinearGradient(
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
-                colors: [
-                  Color(0xFF3B2490), // deep purple top
-                  Color(0xFF0F0A1E), // near-black bottom
-                ],
-                stops: [0.0, 0.6],
+                colors: bs.isDark
+                    ? const [Color(0xFF3B2490), AppColors.bgDark]
+                    : const [Color(0xFFECE6FB), AppColors.bgLight],
+                stops: const [0.0, 0.55],
               ),
             ),
             child: SafeArea(
@@ -72,7 +74,7 @@ class _RegisterState extends State<RegisterScreen> {
                             style: IconButton.styleFrom(
                               minimumSize: const Size(44, 44),
                               padding: EdgeInsets.zero,
-                              foregroundColor: Colors.white,
+                              foregroundColor: bs.textPrimary,
                             ),
                             icon: const Icon(
                               Icons.arrow_back_ios_new_rounded,
@@ -86,7 +88,7 @@ class _RegisterState extends State<RegisterScreen> {
                           Text(
                             'Create an account',
                             style: GoogleFonts.redHatDisplay(
-                              color: Colors.white,
+                              color: bs.textPrimary,
                               fontSize: 29,
                               fontWeight: FontWeight.bold,
                               height: 1.2,
@@ -96,7 +98,7 @@ class _RegisterState extends State<RegisterScreen> {
                           Text(
                             'We need this information to verify your identity.',
                             style: GoogleFonts.redHatDisplay(
-                              color: Colors.white.withValues(alpha: 0.55),
+                              color: bs.textSecondary,
                               fontSize: 14,
                               fontWeight: FontWeight.w400,
                               height: 1.4,
@@ -167,7 +169,7 @@ class _RegisterState extends State<RegisterScreen> {
                             child: Text(
                               'Use at least 8 characters.',
                               style: GoogleFonts.redHatDisplay(
-                                color: Colors.white.withValues(alpha: 0.45),
+                                color: bs.textMuted,
                                 fontSize: 12.5,
                                 fontWeight: FontWeight.w400,
                               ),
@@ -220,10 +222,10 @@ class _RegisterState extends State<RegisterScreen> {
                                       }
                                     },
                               style: ElevatedButton.styleFrom(
-                                backgroundColor: kcPrimaryColor,
+                                backgroundColor: AppColors.primary,
                                 foregroundColor: Colors.white,
                                 disabledBackgroundColor:
-                                    kcPrimaryColor.withValues(alpha: 0.6),
+                                    AppColors.primary.withValues(alpha: 0.6),
                                 elevation: 0,
                                 shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(28),
@@ -256,7 +258,7 @@ class _RegisterState extends State<RegisterScreen> {
                                 Text(
                                   'Have an account? ',
                                   style: GoogleFonts.redHatDisplay(
-                                    color: Colors.white.withValues(alpha: 0.55),
+                                    color: bs.textSecondary,
                                     fontSize: 14,
                                   ),
                                 ),
@@ -266,7 +268,7 @@ class _RegisterState extends State<RegisterScreen> {
                                   child: Text(
                                     'Log in',
                                     style: GoogleFonts.redHatDisplay(
-                                      color: kcAccentColor,
+                                      color: accent,
                                       fontSize: 14,
                                       fontWeight: FontWeight.w600,
                                     ),

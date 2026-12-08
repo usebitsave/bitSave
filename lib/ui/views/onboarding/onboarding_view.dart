@@ -4,14 +4,20 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:stacked/stacked.dart';
 
-import '../../common/app_colors.dart';
+import '../../common/app_theme.dart';
 import 'onboarding_viewmodel.dart';
 
-// Screen-local design tokens (values derived from the existing palette).
-const Color _bgTop = Color(0xFF2C1977);
-const Color _bgMid = Color(0xFF130B30);
-const Color _bgBottom = Color(0xFF06030A);
-const Color _subtitleColor = Color(0xFF9E9CA7);
+// Dark & Light theme gradients for the onboarding canvas.
+const List<Color> _darkGradient = [
+  Color(0xFF2C1977),
+  Color(0xFF130B30),
+  Color(0xFF06030A),
+];
+const List<Color> _lightGradient = [
+  Color(0xFFECE6FB),
+  Color(0xFFF7F6FB),
+  Color(0xFFFFFFFF),
+];
 
 /// Page content for the onboarding flow.
 ///
@@ -72,21 +78,19 @@ class OnboardingView extends StackedView<OnboardingViewModel> {
     Widget? child,
   ) {
     final isLastPage = viewModel.currentIndex == _pages.length - 1;
+    final bs = context.bsTheme;
 
     return Scaffold(
+      backgroundColor: bs.background,
       body: Container(
         width: double.infinity,
         height: double.infinity,
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           gradient: LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
-            stops: [0.0, 0.45, 0.85],
-            colors: [
-              _bgTop,
-              _bgMid,
-              _bgBottom,
-            ],
+            stops: const [0.0, 0.45, 0.85],
+            colors: bs.isDark ? _darkGradient : _lightGradient,
           ),
         ),
         child: SafeArea(
@@ -126,8 +130,7 @@ class OnboardingView extends StackedView<OnboardingViewModel> {
                               ? viewModel.navigateToLogin
                               : viewModel.skip,
                           style: TextButton.styleFrom(
-                            foregroundColor:
-                                Colors.white.withValues(alpha: 0.72),
+                            foregroundColor: bs.textSecondary,
                             minimumSize: const Size(64, 48),
                             padding: const EdgeInsets.symmetric(horizontal: 8),
                             shape: RoundedRectangleBorder(
@@ -163,7 +166,7 @@ class OnboardingView extends StackedView<OnboardingViewModel> {
                               : viewModel.nextPage,
                           tooltip: isLastPage ? 'Get Started' : 'Next',
                           style: IconButton.styleFrom(
-                            backgroundColor: kcPrimaryColor,
+                            backgroundColor: AppColors.primary,
                             foregroundColor: Colors.white,
                             fixedSize: const Size(56, 56),
                             shape: const CircleBorder(),
@@ -202,6 +205,12 @@ class _PageIndicator extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final bs = context.bsTheme;
+    final activeColor = bs.isDark ? AppColors.primaryLight : AppColors.primary;
+    final inactiveColor = bs.isDark
+        ? Colors.white.withValues(alpha: 0.35)
+        : AppColors.primary.withValues(alpha: 0.22);
+
     return Semantics(
       container: true,
       label: 'Page ${currentIndex + 1} of $count',
@@ -218,9 +227,7 @@ class _PageIndicator extends StatelessWidget {
               height: 6,
               width: isActive ? 28 : 6,
               decoration: BoxDecoration(
-                color: isActive
-                    ? kcAccentColor
-                    : Colors.white.withValues(alpha: 0.35),
+                color: isActive ? activeColor : inactiveColor,
                 borderRadius: BorderRadius.circular(3),
               ),
             );
@@ -263,6 +270,9 @@ class OnboardingPageItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final bs = context.bsTheme;
+    final accent = bs.isDark ? AppColors.primaryLight : AppColors.primary;
+
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 28),
       child: Column(
@@ -312,11 +322,11 @@ class OnboardingPageItem extends StatelessWidget {
                     children: [
                       TextSpan(
                         text: normalText,
-                        style: const TextStyle(color: Colors.white),
+                        style: TextStyle(color: bs.textPrimary),
                       ),
                       TextSpan(
                         text: highlightedText,
-                        style: const TextStyle(color: kcAccentColor),
+                        style: TextStyle(color: accent),
                       ),
                     ],
                   ),
@@ -328,7 +338,7 @@ class OnboardingPageItem extends StatelessWidget {
                   style: GoogleFonts.redHatDisplay(
                     fontSize: 15,
                     fontWeight: FontWeight.w400,
-                    color: _subtitleColor,
+                    color: bs.textSecondary,
                     height: 1.45,
                   ),
                 ),

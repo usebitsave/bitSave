@@ -4,7 +4,7 @@ import 'package:flutter/scheduler.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:stacked/stacked.dart';
 
-import '../../common/app_colors.dart';
+import '../../common/app_theme.dart';
 import 'startup_viewmodel.dart';
 
 class StartupView extends StackedView<StartupViewModel> {
@@ -17,6 +17,8 @@ class StartupView extends StackedView<StartupViewModel> {
     Widget? child,
   ) {
     final size = MediaQuery.sizeOf(context);
+    final bs = context.bsTheme;
+    final accent = bs.isDark ? AppColors.primaryLight : AppColors.primary;
     // Scale with both width and height so the lockup fits small
     // landscape/short screens as well as tall phones.
     final logoSize = (size.width * 0.44)
@@ -24,17 +26,17 @@ class StartupView extends StackedView<StartupViewModel> {
         .clamp(140.0, 224.0);
 
     return Scaffold(
+      backgroundColor: bs.background,
       body: Container(
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           gradient: RadialGradient(
-            // Slightly up-left focal point keeps the centre calm and dark.
-            center: Alignment(-0.2, -0.6),
+            // Slightly up-left focal point keeps the centre calm.
+            center: const Alignment(-0.2, -0.6),
             radius: 1.1,
-            colors: [
-              kcPrimaryColor,
-              Colors.black,
-            ],
-            stops: [0.0, 1.0],
+            colors: bs.isDark
+                ? const [AppColors.primary, Colors.black]
+                : const [Color(0xFFE9E2FB), AppColors.bgLight],
+            stops: const [0.0, 1.0],
           ),
         ),
         child: SafeArea(
@@ -58,7 +60,7 @@ class StartupView extends StackedView<StartupViewModel> {
                           height: logoSize * 1.32,
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
-                            color: kcAccentColor.withValues(alpha: 0.12),
+                            color: accent.withValues(alpha: 0.12),
                           ),
                         ),
                         Image.asset(
@@ -84,14 +86,14 @@ class StartupView extends StackedView<StartupViewModel> {
                         fontWeight: FontWeight.bold,
                         letterSpacing: 0.2,
                       ),
-                      children: const [
+                      children: [
                         TextSpan(
                           text: 'bit',
-                          style: TextStyle(color: Colors.white),
+                          style: TextStyle(color: bs.textPrimary),
                         ),
                         TextSpan(
                           text: 'Save',
-                          style: TextStyle(color: kcAccentColor),
+                          style: TextStyle(color: accent),
                         ),
                       ],
                     ),
@@ -107,7 +109,7 @@ class StartupView extends StackedView<StartupViewModel> {
                     style: GoogleFonts.redHatDisplay(
                       fontSize: 15,
                       fontWeight: FontWeight.w400,
-                      color: Colors.white.withValues(alpha: 0.65),
+                      color: bs.textSecondary,
                     ),
                   ),
                 ),
@@ -121,9 +123,9 @@ class StartupView extends StackedView<StartupViewModel> {
                     opacity: viewModel.isBusy ? 1 : 0,
                     duration: const Duration(milliseconds: 250),
                     curve: Curves.easeOut,
-                    child: const CircularProgressIndicator(
+                    child: CircularProgressIndicator(
                       strokeWidth: 2.5,
-                      color: kcAccentColor,
+                      color: accent,
                     ),
                   ),
                 ),

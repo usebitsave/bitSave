@@ -47,11 +47,14 @@ class _WalletSetupViewState extends State<WalletSetupView> {
                 const Icon(Icons.account_balance_wallet_rounded,
                     color: AppColors.bitcoinOrange, size: 32),
                 const SizedBox(height: AppSpacing.md),
-                Text('What is a Bitcoin Wallet?', style: AppTextStyles.heading2()),
+                Text('What is a Bitcoin Wallet?',
+                    style: AppTextStyles.heading2(
+                        color: context.bsTheme.textPrimary)),
                 const SizedBox(height: AppSpacing.sm),
                 Text(
                   'A Bitcoin wallet stores the cryptographic keys that allow you to receive and send Bitcoin on the Bitcoin and Lightning networks.',
-                  style: AppTextStyles.body(color: AppColors.textSecondary),
+                  style:
+                      AppTextStyles.body(color: context.bsTheme.textSecondary),
                 ),
               ],
             ),
@@ -182,13 +185,16 @@ class WalletRecoveryView extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Security Rules', style: AppTextStyles.heading3()),
+                Text('Security Rules',
+                    style: AppTextStyles.heading3(
+                        color: context.bsTheme.textPrimary)),
                 const SizedBox(height: AppSpacing.sm),
                 Text(
                   '• BitSave never stores your recovery phrase on our servers.\n'
                   '• Never share your recovery phrase with anyone, including support.\n'
                   '• Store backups offline in a safe place.',
-                  style: AppTextStyles.body(color: AppColors.textSecondary),
+                  style:
+                      AppTextStyles.body(color: context.bsTheme.textSecondary),
                 ),
               ],
             ),

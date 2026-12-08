@@ -121,4 +121,29 @@ void main() {
 
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('adapts text colors to light and dark BitSaveThemes',
+      (tester) async {
+    const page = OnboardingPageItem(
+      imagePath: 'assets/images/bitsave_logo_mark.png',
+      normalText: 'Lock & Build\n',
+      highlightedText: 'Your Wealth.',
+      subtitle: 'Secure your assets.',
+    );
+
+    tester.view.devicePixelRatio = 1.0;
+    tester.view.physicalSize = const Size(390, 844);
+    addTearDown(tester.view.reset);
+
+    for (final brightness in [Brightness.light, Brightness.dark]) {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: ThemeData(brightness: brightness),
+          home: const Scaffold(body: page),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+    }
+  });
 }

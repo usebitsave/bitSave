@@ -260,66 +260,73 @@ class _SecuritySettingsViewState extends State<SecuritySettingsView> {
         appBar: const BitSaveAppBar(title: 'Security'),
         body: Center(
           child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 560),
-              child: ListView(
-                padding: const EdgeInsets.all(AppSpacing.base),
-                children: [
-                  SwitchListTile(
-                    value: _biometricLock,
-                    activeColor: accent,
-                    contentPadding: EdgeInsets.zero,
-                    title: Text('Biometric App Unlock',
-                        style: AppTextStyles.bodyMedium(color: bs.textPrimary)),
-                    subtitle: Text(
-                      'Use Face ID or fingerprint on this device only. Biometrics never leave your device.',
-                      style: AppTextStyles.caption(color: bs.textSecondary),
-                    ),
-                    onChanged: (v) => setState(() => _biometricLock = v),
-                  ),
-                  Divider(color: bs.border.withValues(alpha: 0.6)),
-                  SwitchListTile(
-                    value: _twoFactorPrep,
-                    activeColor: accent,
-                    contentPadding: EdgeInsets.zero,
-                    title: Text('Two-Factor Authentication (2FA)',
-                        style: AppTextStyles.bodyMedium(color: bs.textPrimary)),
-                    subtitle: Text(
-                      'Awaiting backend 2FA endpoint support.',
-                      style: AppTextStyles.caption(color: bs.textSecondary),
-                    ),
-                    onChanged: null,
-                  ),
-                  const SizedBox(height: AppSpacing.base),
-                  InkWell(
-                    onTap: () {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text(
-                            'Change password endpoint is awaiting backend support.',
-                          ),
+            constraints: const BoxConstraints(maxWidth: 560),
+            child: ListView(
+              padding: const EdgeInsets.all(AppSpacing.base),
+              children: [
+                BitSaveCard(
+                  padding: const EdgeInsets.symmetric(
+                      horizontal: 14, vertical: 6),
+                  child: Column(
+                    children: [
+                      SwitchListTile(
+                        value: _biometricLock,
+                        activeColor: accent,
+                        contentPadding: EdgeInsets.zero,
+                        title: Text('Biometric App Unlock',
+                            style: AppTextStyles.bodyMedium(
+                                color: bs.textPrimary)),
+                        subtitle: Text(
+                          'Use Face ID or fingerprint on this device only. Biometrics never leave your device.',
+                          style: AppTextStyles.caption(
+                              color: bs.textSecondary),
                         ),
-                      );
-                    },
-                    child: Center(
-                        child: ConstrainedBox(
-                            constraints: const BoxConstraints(maxWidth: 560),
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(vertical: 14),
-                              child: Row(
-                                mainAxisAlignment:
-                                    MainAxisAlignment.spaceBetween,
-                                children: [
-                                  Text('Change Password',
-                                      style: AppTextStyles.bodyMedium(
-                                          color: bs.textPrimary)),
-                                  Icon(Icons.chevron_right_rounded,
-                                      color: bs.textMuted),
-                                ],
-                              ),
-                            ))),
+                        onChanged: (v) => setState(() => _biometricLock = v),
+                      ),
+                      const SizedBox(height: 4),
+                      SwitchListTile(
+                        value: _twoFactorPrep,
+                        activeColor: accent,
+                        contentPadding: EdgeInsets.zero,
+                        title: Text('Two-Factor Authentication (2FA)',
+                            style: AppTextStyles.bodyMedium(
+                                color: bs.textPrimary)),
+                        subtitle: Text(
+                          'Awaiting backend 2FA endpoint support.',
+                          style: AppTextStyles.caption(
+                              color: bs.textSecondary),
+                        ),
+                        onChanged: null,
+                      ),
+                    ],
                   ),
-                ],
-              )),
+                ),
+                const SizedBox(height: AppSpacing.base),
+                BitSaveCard(
+                  padding: const EdgeInsets.symmetric(
+                      horizontal: 14, vertical: 14),
+                  onTap: () {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text(
+                          'Change password endpoint is awaiting backend support.',
+                        ),
+                      ),
+                    );
+                  },
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text('Change Password',
+                          style: AppTextStyles.bodyMedium(
+                              color: bs.textPrimary)),
+                      Icon(Icons.chevron_right_rounded, color: bs.textMuted),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
         ));
   }
 }
@@ -335,13 +342,8 @@ class KycVerificationView extends StatelessWidget {
     Widget row(IconData icon, String label, String sub, VoidCallback onTap) {
       return InkWell(
         onTap: onTap,
-        child: Container(
+        child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 14),
-          decoration: BoxDecoration(
-            border: Border(
-              bottom: BorderSide(color: bs.border.withValues(alpha: 0.6)),
-            ),
-          ),
           child: Row(
             children: [
               Icon(icon, color: accent, size: 20),
@@ -467,37 +469,54 @@ class _NotificationPreferencesViewState
               child: ListView(
                 padding: const EdgeInsets.all(AppSpacing.base),
                 children: [
-                  SwitchListTile(
-                    value: _txUpdates,
-                    activeColor: accent,
-                    contentPadding: EdgeInsets.zero,
-                    title: Text('Transaction Updates',
-                        style: AppTextStyles.bodyMedium(color: bs.textPrimary)),
-                    subtitle: Text('Deposits, receives, and sends',
-                        style: AppTextStyles.caption(color: bs.textSecondary)),
-                    onChanged: (v) => setState(() => _txUpdates = v),
-                  ),
-                  Divider(color: bs.border.withValues(alpha: 0.6)),
-                  SwitchListTile(
-                    value: _savingsReminders,
-                    activeColor: accent,
-                    contentPadding: EdgeInsets.zero,
-                    title: Text('Savings Reminders',
-                        style: AppTextStyles.bodyMedium(color: bs.textPrimary)),
-                    subtitle: Text('Stay on track with your Bitcoin goals',
-                        style: AppTextStyles.caption(color: bs.textSecondary)),
-                    onChanged: (v) => setState(() => _savingsReminders = v),
-                  ),
-                  Divider(color: bs.border.withValues(alpha: 0.6)),
-                  SwitchListTile(
-                    value: _educationUpdates,
-                    activeColor: accent,
-                    contentPadding: EdgeInsets.zero,
-                    title: Text('Education & Product Updates',
-                        style: AppTextStyles.bodyMedium(color: bs.textPrimary)),
-                    subtitle: Text('Bitcoin tips and app announcements',
-                        style: AppTextStyles.caption(color: bs.textSecondary)),
-                    onChanged: (v) => setState(() => _educationUpdates = v),
+                  BitSaveCard(
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 14, vertical: 6),
+                    child: Column(
+                      children: [
+                        SwitchListTile(
+                          value: _txUpdates,
+                          activeColor: accent,
+                          contentPadding: EdgeInsets.zero,
+                          title: Text('Transaction Updates',
+                              style: AppTextStyles.bodyMedium(
+                                  color: bs.textPrimary)),
+                          subtitle: Text('Deposits, receives, and withdrawals',
+                              style: AppTextStyles.caption(
+                                  color: bs.textSecondary)),
+                          onChanged: (v) => setState(() => _txUpdates = v),
+                        ),
+                        const SizedBox(height: 4),
+                        SwitchListTile(
+                          value: _savingsReminders,
+                          activeColor: accent,
+                          contentPadding: EdgeInsets.zero,
+                          title: Text('Savings Reminders',
+                              style: AppTextStyles.bodyMedium(
+                                  color: bs.textPrimary)),
+                          subtitle: Text(
+                              'Stay on track with your Bitcoin goals',
+                              style: AppTextStyles.caption(
+                                  color: bs.textSecondary)),
+                          onChanged: (v) =>
+                              setState(() => _savingsReminders = v),
+                        ),
+                        const SizedBox(height: 4),
+                        SwitchListTile(
+                          value: _educationUpdates,
+                          activeColor: accent,
+                          contentPadding: EdgeInsets.zero,
+                          title: Text('Education & Product Updates',
+                              style: AppTextStyles.bodyMedium(
+                                  color: bs.textPrimary)),
+                          subtitle: Text('Bitcoin tips and app announcements',
+                              style: AppTextStyles.caption(
+                                  color: bs.textSecondary)),
+                          onChanged: (v) =>
+                              setState(() => _educationUpdates = v),
+                        ),
+                      ],
+                    ),
                   ),
                 ],
               ))),
@@ -565,33 +584,28 @@ class HelpSupportView extends StatelessWidget {
                 padding: const EdgeInsets.all(AppSpacing.base),
                 children: [
                   Text('Frequently Asked Questions',
-                      style: AppTextStyles.heading3()),
+                      style: AppTextStyles.heading3(color: bs.textPrimary)),
                   const SizedBox(height: AppSpacing.md),
                   ..._faqs.map(
-                    (item) => Column(
+                    (item) => ExpansionTile(
+                      tilePadding: const EdgeInsets.symmetric(horizontal: 4),
+                      shape: const Border(),
+                      collapsedShape: const Border(),
+                      iconColor: bs.textSecondary,
+                      collapsedIconColor: bs.textMuted,
+                      title: Text(
+                        item['q']!,
+                        style: AppTextStyles.bodyMedium(color: bs.textPrimary),
+                      ),
                       children: [
-                        ExpansionTile(
-                          tilePadding:
-                              const EdgeInsets.symmetric(horizontal: 4),
-                          iconColor: bs.textSecondary,
-                          collapsedIconColor: bs.textMuted,
-                          title: Text(
-                            item['q']!,
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 12),
+                          child: Text(
+                            item['a']!,
                             style:
-                                AppTextStyles.bodyMedium(color: bs.textPrimary),
+                                AppTextStyles.caption(color: bs.textSecondary),
                           ),
-                          children: [
-                            Padding(
-                              padding: const EdgeInsets.only(bottom: 12),
-                              child: Text(
-                                item['a']!,
-                                style: AppTextStyles.caption(
-                                    color: bs.textSecondary),
-                              ),
-                            ),
-                          ],
                         ),
-                        Divider(color: bs.border.withValues(alpha: 0.6)),
                       ],
                     ),
                   ),
@@ -615,8 +629,7 @@ class LegalAboutView extends StatelessWidget {
             Text(body, style: AppTextStyles.caption(color: bs.textSecondary)),
           ],
         );
-    Widget divider() =>
-        Divider(color: bs.border.withValues(alpha: 0.6), height: 28);
+    Widget divider() => const SizedBox(height: 22);
 
     return Scaffold(
       backgroundColor: bs.background,
