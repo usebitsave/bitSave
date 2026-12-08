@@ -16,6 +16,7 @@ import '../../../state.dart';
 import '../../common/app_theme.dart';
 import '../../components/profile_picture.dart';
 import '../auth/auth_view.dart';
+import '../legal/legal_views.dart';
 import '../wallet/wallet_setup_view.dart';
 import 'profile_sub_views.dart';
 
@@ -64,20 +65,6 @@ class ProfileViewModel extends BaseViewModel {
       await launchUrl(uri);
     } else {
       _snackbar.showSnackbar(message: 'Could not open mail app.');
-    }
-  }
-
-  Future<void> launchPrivacyPolicy() async {
-    final uri = Uri.parse('https://bitsave.io/privacy');
-    if (await canLaunchUrl(uri)) {
-      await launchUrl(uri, mode: LaunchMode.externalApplication);
-    }
-  }
-
-  Future<void> launchTerms() async {
-    final uri = Uri.parse('https://bitsave.io/terms');
-    if (await canLaunchUrl(uri)) {
-      await launchUrl(uri, mode: LaunchMode.externalApplication);
     }
   }
 
@@ -301,13 +288,19 @@ class ProfileView extends StackedView<ProfileViewModel> {
                   _SettingsGroup(items: [
                     _SettingsItem(
                       icon: Icons.article_outlined,
-                      label: 'Terms',
-                      onTap: viewModel.launchTerms,
+                      label: 'Terms of Service',
+                      onTap: () => Navigator.of(context).push(
+                        MaterialPageRoute(
+                            builder: (_) => const TermsOfServiceView()),
+                      ),
                     ),
                     _SettingsItem(
                       icon: Icons.privacy_tip_outlined,
-                      label: 'Privacy',
-                      onTap: viewModel.launchPrivacyPolicy,
+                      label: 'Privacy Policy',
+                      onTap: () => Navigator.of(context).push(
+                        MaterialPageRoute(
+                            builder: (_) => const PrivacyPolicyView()),
+                      ),
                     ),
                     _SettingsItem(
                       icon: Icons.info_outline_rounded,

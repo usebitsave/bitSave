@@ -5,13 +5,24 @@ import '../../common/app_theme.dart';
 import '../../components/bitsave_components.dart';
 
 /// SCR-014 Notifications Centre: date-grouped list, unread indicators, empty state.
-class NotificationsView extends StatelessWidget {
+class NotificationsView extends StatefulWidget {
   const NotificationsView({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    final service = NotificationsService.instance;
+  State<NotificationsView> createState() => _NotificationsViewState();
+}
 
+class _NotificationsViewState extends State<NotificationsView> {
+  final NotificationsService service = NotificationsService.instance;
+
+  @override
+  void initState() {
+    super.initState();
+    service.load();
+  }
+
+  @override
+  Widget build(BuildContext context) {
     return ValueListenableBuilder<List<AppNotificationItem>>(
       valueListenable: service.notifications,
       builder: (context, items, _) {

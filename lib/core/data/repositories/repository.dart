@@ -5,6 +5,7 @@ import '../../config/app_config.dart';
 import '../../network/api_response.dart';
 import '../../network/api_service.dart';
 import '../../services/secure_storage_service.dart';
+import '../../utils/idempotency.dart';
 import 'repository_interface.dart';
 
 class Repository extends IRepository {
@@ -157,8 +158,7 @@ class Repository extends IRepository {
     Map<String, dynamic> req, {
     String? idempotencyKey,
   }) async {
-    final key = idempotencyKey ??
-        'bitsave_tx_${DateTime.now().millisecondsSinceEpoch}_${req['amount_ngn']}';
+    final key = idempotencyKey ?? generateIdempotencyKey(prefix: 'bitsave_tx');
 
     final response = await api.call(
       method: HttpMethod.post,

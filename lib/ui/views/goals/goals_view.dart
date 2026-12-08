@@ -6,9 +6,11 @@ import 'package:stacked/stacked.dart';
 import '../../../app/app.locator.dart';
 import '../../../core/data/models/api_models.dart';
 import '../../../services/bitcoin_price_service.dart';
+import '../../../services/wallet_service.dart';
 import '../../common/app_theme.dart';
 import '../../components/bitsave_calendar.dart';
 import '../../components/bitsave_components.dart';
+import 'goal_amounts.dart';
 import 'goal_detail_view.dart';
 import 'goals_viewmodel.dart';
 
@@ -146,14 +148,19 @@ class _GoalsOverviewCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final bs = context.bsTheme;
     final priceService = locator<BitcoinPriceService>();
-    final hasRate = priceService.btcPriceNgn.value > 0;
+    final transactions = locator<WalletService>().transactions;
+    final btcPriceNgn = priceService.btcPriceNgn.value;
+    final hasRate = btcPriceNgn > 0;
+    // Same source as the goal cards and detail: actual allocated sats.
     final totalAllocatedSats = viewModel.goals.fold<int>(
       0,
       (sum, g) =>
           sum +
-          ((g.savedAmountDouble > 0 && hasRate)
-              ? priceService.ngnToSats(g.savedAmountDouble)
-              : 0),
+          resolveGoalAmounts(
+            goal: g,
+            btcPriceNgn: btcPriceNgn,
+            allocatedSats: allocatedSatsForGoal(g.id, transactions),
+          ).savedSats,
     );
     final estNgn = hasRate ? priceService.satsToNgn(totalAllocatedSats) : null;
 
@@ -353,14 +360,15 @@ class _GoalCard extends StatelessWidget {
         goal.deadline != null &&
         goal.deadline!.isBefore(DateTime.now());
     final priceService = locator<BitcoinPriceService>();
-    final hasRate = priceService.btcPriceNgn.value > 0;
-    final savedSats =
-        hasRate ? priceService.ngnToSats(goal.savedAmountDouble) : 0;
-    final targetSats =
-        hasRate ? priceService.ngnToSats(goal.targetAmountDouble) : 0;
-    final remainingSats =
-        (targetSats - savedSats) > 0 ? (targetSats - savedSats) : 0;
-    final displayProgress = goal.progressPercent.clamp(0.0, 1.0);
+    final amounts = resolveGoalAmounts(
+      goal: goal,
+      btcPriceNgn: priceService.btcPriceNgn.value,
+      allocatedSats: allocatedSatsForGoal(
+        goal.id,
+        locator<WalletService>().transactions,
+      ),
+    );
+    final displayProgress = amounts.progress;
 
     return Container(
       margin: const EdgeInsets.only(bottom: 14),
@@ -469,16 +477,12 @@ class _GoalCard extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        hasRate
-                            ? BitSaveFormatters.formatBtcFromSats(savedSats)
-                            : '₦${_fmt(goal.savedAmountDouble)}',
+                        amounts.savedPrimaryLabel,
                         style: AppTextStyles.heading2(color: bs.textPrimary)
                             .copyWith(fontSize: 20),
                       ),
                       Text(
-                        hasRate
-                            ? '${BitSaveFormatters.formatSats(savedSats)} • Target ${BitSaveFormatters.formatBtcFromSats(targetSats)}'
-                            : 'Target ₦${_fmt(goal.targetAmountDouble)}',
+                        amounts.savedSecondaryLabel,
                         style: AppTextStyles.caption(color: bs.textSecondary),
                       ),
                     ],
@@ -509,9 +513,7 @@ class _GoalCard extends StatelessWidget {
                 children: [
                   Flexible(
                     child: Text(
-                      hasRate
-                          ? '${BitSaveFormatters.formatBtcFromSats(remainingSats)} left'
-                          : 'Est. ₦${_fmt(goal.targetAmountDouble)}',
+                      amounts.remainingLabel,
                       overflow: TextOverflow.ellipsis,
                       style: AppTextStyles.caption(color: bs.textSecondary),
                     ),
@@ -559,8 +561,6 @@ class _GoalCard extends StatelessWidget {
       ),
     );
   }
-
-  String _fmt(double v) => NumberFormat('#,##0.00').format(v);
 }
 
 // ── Create / Edit Goal Sheet ─────────────────────────────────────────────────

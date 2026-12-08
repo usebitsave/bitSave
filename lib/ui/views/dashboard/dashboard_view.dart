@@ -1,6 +1,7 @@
 import 'package:bitSave/state.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:intl/intl.dart';
 import 'package:stacked/stacked.dart';
 import '../../../app/app.locator.dart';
 import '../../../core/data/models/api_models.dart';
@@ -8,21 +9,30 @@ import '../../../services/bitcoin_price_service.dart';
 import '../../../services/breez_wallet_service.dart';
 import '../../../services/goals_service.dart';
 import '../../../services/notifications_service.dart';
+import '../../../services/wallet_service.dart';
 import '../../common/app_theme.dart';
 import '../../components/bitsave_components.dart';
 import '../../components/profile_picture.dart';
-import '../deposit/deposit_currency_view.dart';
+import '../activity/transaction_detail_view.dart';
+import '../buy/buy_bitcoin_flow_view.dart';
 import '../goals/goal_detail_view.dart';
 import '../goals/goals_viewmodel.dart';
 import '../notifications/notifications_view.dart';
-import '../withdraw/withdraw_naira_view.dart';
+import '../wallet/receive_bitcoin_view.dart';
+import '../wallet/send_bitcoin_view.dart';
 import 'balance_overview_view.dart';
 import 'dashboard_viewmodel.dart';
 
 class DashboardView extends StackedView<DashboardViewModel> {
   final VoidCallback? onViewGoals;
+  final VoidCallback? onViewActivity;
   final VoidCallback? onOpenProfile;
-  const DashboardView({super.key, this.onViewGoals, this.onOpenProfile});
+  const DashboardView({
+    super.key,
+    this.onViewGoals,
+    this.onViewActivity,
+    this.onOpenProfile,
+  });
 
   @override
   DashboardViewModel viewModelBuilder(BuildContext context) =>
@@ -50,9 +60,17 @@ class DashboardView extends StackedView<DashboardViewModel> {
                   children: [
                     _buildWelcomeHeader(context),
                     const SizedBox(height: 20),
-                    _CurrencyBalanceCarousel(viewModel: viewModel),
+                    _CurrencyBalanceCarousel(
+                      viewModel: viewModel,
+                      isLoading: viewModel.isBalanceLoading,
+                    ),
                     const SizedBox(height: 20),
                     _buildQuickActionsSection(context),
+                    const SizedBox(height: 24),
+                    _buildRecentActivitySection(
+                      context,
+                      isLoading: viewModel.isBalanceLoading,
+                    ),
                     const SizedBox(height: 24),
                     _buildSavingsGoalsSection(context),
                   ],
@@ -150,82 +168,175 @@ class DashboardView extends StackedView<DashboardViewModel> {
     final bs = context.bsTheme;
     final accent = bs.isDark ? AppColors.primaryLight : AppColors.primary;
 
-    Widget sideAction({
+    Widget action({
       required IconData icon,
       required String label,
       required VoidCallback onTap,
+      bool primary = false,
     }) {
+      final size = primary ? 62.0 : 56.0;
       return Expanded(
-        child: Column(
-          children: [
-            Material(
-              color: bs.surfaceElevated,
-              shape: CircleBorder(side: BorderSide(color: bs.border)),
-              child: InkWell(
-                customBorder: const CircleBorder(),
-                onTap: onTap,
-                child: SizedBox(
-                  width: 56,
-                  height: 56,
-                  child: Icon(icon, color: accent, size: 24),
+        child: InkWell(
+          onTap: onTap,
+          customBorder: const CircleBorder(),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 4),
+            child: Column(
+              children: [
+                Material(
+                  color: primary ? accent : bs.surfaceElevated,
+                  shape: CircleBorder(
+                    side: BorderSide(color: primary ? accent : bs.border),
+                  ),
+                  child: SizedBox(
+                    width: size,
+                    height: size,
+                    child: Icon(
+                      icon,
+                      color: primary ? Colors.white : accent,
+                      size: primary ? 28 : 24,
+                    ),
+                  ),
                 ),
-              ),
+                const SizedBox(height: 8),
+                Text(
+                  label,
+                  textAlign: TextAlign.center,
+                  style: AppTextStyles.caption(color: bs.textPrimary)
+                      .copyWith(fontWeight: FontWeight.w600),
+                ),
+              ],
             ),
-            const SizedBox(height: 8),
-            Text(
-              label,
-              style: AppTextStyles.caption(color: bs.textPrimary)
-                  .copyWith(fontWeight: FontWeight.w600),
-            ),
-          ],
+          ),
         ),
       );
     }
 
+    // Spec SCR-013 / §4.2: Add Naira, Receive, Send, Create savings goal.
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        sideAction(
+        action(
+          icon: Icons.add_rounded,
+          label: 'Add Naira',
+          primary: true,
+          onTap: () => Navigator.of(context).push(
+            MaterialPageRoute(builder: (_) => const BuyBitcoinFlowView()),
+          ),
+        ),
+        action(
+          icon: Icons.qr_code_2_rounded,
+          label: 'Receive',
+          onTap: () => Navigator.of(context).push(
+            MaterialPageRoute(builder: (_) => const ReceiveBitcoinView()),
+          ),
+        ),
+        action(
+          icon: Icons.arrow_outward_rounded,
+          label: 'Send',
+          onTap: () => Navigator.of(context).push(
+            MaterialPageRoute(builder: (_) => const SendBitcoinView()),
+          ),
+        ),
+        action(
           icon: Icons.savings_rounded,
           label: 'Save',
           onTap: onViewGoals ?? () {},
         ),
-        Expanded(
-          child: Column(
-            children: [
-              Material(
-                color: accent,
-                shape: const CircleBorder(),
-                child: InkWell(
-                  customBorder: const CircleBorder(),
-                  onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute(
-                        builder: (_) => const DepositCurrencyView()),
+      ],
+    );
+  }
+
+  Widget _buildRecentActivitySection(
+    BuildContext context, {
+    required bool isLoading,
+  }) {
+    final bs = context.bsTheme;
+    final accent = bs.isDark ? AppColors.primaryLight : AppColors.primary;
+    final recent = locator<WalletService>().transactions.take(3).toList();
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text('Recent Activity',
+                style: AppTextStyles.heading3(color: bs.textPrimary)),
+            TextButton(
+              onPressed: onViewActivity,
+              style: TextButton.styleFrom(
+                foregroundColor: accent,
+                minimumSize: const Size(44, 36),
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+              ),
+              child: Text(
+                'See all',
+                style: AppTextStyles.caption(color: accent)
+                    .copyWith(fontWeight: FontWeight.w700),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 4),
+        if (isLoading)
+          ...List.generate(
+            3,
+            (_) => Padding(
+              padding: const EdgeInsets.symmetric(vertical: 12),
+              child: Row(
+                children: const [
+                  _SkeletonBar(width: 40, height: 40, radius: 12),
+                  SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        _SkeletonBar(width: 120, height: 12),
+                        SizedBox(height: 8),
+                        _SkeletonBar(width: 80, height: 10),
+                      ],
+                    ),
                   ),
-                  child: const SizedBox(
-                    width: 64,
-                    height: 64,
-                    child:
-                        Icon(Icons.add_rounded, color: Colors.white, size: 30),
+                  _SkeletonBar(width: 64, height: 12),
+                ],
+              ),
+            ),
+          )
+        else if (recent.isEmpty)
+          BitSaveCard(
+            child: Row(
+              children: [
+                Icon(Icons.receipt_long_rounded, size: 20, color: bs.textMuted),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    'Deposits, receives and sends will appear here.',
+                    style: AppTextStyles.caption(color: bs.textSecondary),
                   ),
                 ),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                'Deposit',
-                style: AppTextStyles.caption(color: bs.textPrimary)
-                    .copyWith(fontWeight: FontWeight.w600),
-              ),
-            ],
-          ),
-        ),
-        sideAction(
-          icon: Icons.account_balance_rounded,
-          label: 'Withdraw',
-          onTap: () => Navigator.of(context).push(
-            MaterialPageRoute(builder: (_) => const WithdrawNairaView()),
-          ),
-        ),
+              ],
+            ),
+          )
+        else
+          ...List.generate(recent.length, (index) {
+            final tx = recent[index];
+            return Column(
+              children: [
+                _RecentActivityRow(
+                  transaction: tx,
+                  accent: accent,
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => TransactionDetailView(transaction: tx),
+                    ),
+                  ),
+                ),
+                if (index != recent.length - 1)
+                  Divider(color: bs.border.withValues(alpha: 0.6), height: 1),
+              ],
+            );
+          }),
       ],
     );
   }
@@ -429,9 +540,185 @@ class DashboardView extends StackedView<DashboardViewModel> {
   }
 }
 
+class _SkeletonBar extends StatelessWidget {
+  final double width;
+  final double height;
+  final double radius;
+
+  const _SkeletonBar({
+    required this.width,
+    required this.height,
+    this.radius = 6,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final bs = context.bsTheme;
+    return Container(
+      width: width,
+      height: height,
+      decoration: BoxDecoration(
+        color: bs.surfaceElevated,
+        borderRadius: BorderRadius.circular(radius),
+      ),
+    );
+  }
+}
+
+class _RecentActivityRow extends StatelessWidget {
+  final BitSaveTransaction transaction;
+  final Color accent;
+  final VoidCallback onTap;
+
+  const _RecentActivityRow({
+    required this.transaction,
+    required this.accent,
+    required this.onTap,
+  });
+
+  String get _label {
+    switch (transaction.type.toUpperCase()) {
+      case 'DEPOSIT':
+      case 'NGN_DEPOSIT':
+        return 'Naira Deposit';
+      case 'BUY':
+      case 'PURCHASE':
+      case 'SAVINGS':
+      case 'CONVERSION':
+        return 'Bitcoin Purchase';
+      case 'RECEIVE':
+      case 'INCOMING':
+        return 'Bitcoin Received';
+      case 'SEND':
+      case 'TRANSFER':
+      case 'NOSTR_TRANSFER':
+        return 'Bitcoin Sent';
+      case 'SELL':
+        return 'Bitcoin Sold';
+      case 'WITHDRAWAL':
+        return 'Naira Withdrawal';
+      case 'GOAL_ALLOCATION':
+        return 'Goal Allocation';
+      default:
+        return transaction.type.isEmpty ? 'Transaction' : transaction.type;
+    }
+  }
+
+  IconData get _icon {
+    switch (transaction.type.toUpperCase()) {
+      case 'DEPOSIT':
+      case 'NGN_DEPOSIT':
+        return Icons.add_circle_outline_rounded;
+      case 'BUY':
+      case 'PURCHASE':
+      case 'SAVINGS':
+      case 'CONVERSION':
+        return Icons.currency_bitcoin_rounded;
+      case 'RECEIVE':
+      case 'INCOMING':
+        return Icons.arrow_downward_rounded;
+      case 'SEND':
+      case 'TRANSFER':
+      case 'NOSTR_TRANSFER':
+        return Icons.arrow_upward_rounded;
+      case 'WITHDRAWAL':
+        return Icons.account_balance_outlined;
+      case 'GOAL_ALLOCATION':
+        return Icons.savings_outlined;
+      default:
+        return Icons.receipt_long_rounded;
+    }
+  }
+
+  bool get _isDebit {
+    final type = transaction.type.toUpperCase();
+    return type == 'WITHDRAWAL' ||
+        type == 'SEND' ||
+        type == 'TRANSFER' ||
+        type == 'SELL';
+  }
+
+  String get _amount {
+    final sign = _isDebit ? '-' : '+';
+    if (transaction.btcAmountSats > 0) {
+      return '$sign${BitSaveFormatters.formatSats(transaction.btcAmountSats)}';
+    }
+    final ngn = double.tryParse(transaction.fiatAmount) ?? 0.0;
+    return '$sign${BitSaveFormatters.formatNgn(ngn)}';
+  }
+
+  String get _date {
+    final createdAt = transaction.createdAt;
+    if (createdAt == null) return '—';
+    return DateFormat('MMM d • HH:mm').format(createdAt.toLocal());
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final bs = context.bsTheme;
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 12),
+        child: Row(
+          children: [
+            Container(
+              width: 40,
+              height: 40,
+              decoration: BoxDecoration(
+                color: accent.withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Icon(_icon, color: accent, size: 20),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    _label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTextStyles.bodyMedium(color: bs.textPrimary)
+                        .copyWith(fontWeight: FontWeight.w600),
+                  ),
+                  const SizedBox(height: 4),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 4,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      Text(
+                        _date,
+                        style: AppTextStyles.caption(color: bs.textMuted),
+                      ),
+                      BitSaveStatusBadge(status: transaction.status),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            Text(
+              _amount,
+              style: AppTextStyles.bodyMedium(color: bs.textPrimary)
+                  .copyWith(fontWeight: FontWeight.w700),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 class _CurrencyBalanceCarousel extends StatefulWidget {
   final DashboardViewModel viewModel;
-  const _CurrencyBalanceCarousel({required this.viewModel});
+  final bool isLoading;
+  const _CurrencyBalanceCarousel({
+    required this.viewModel,
+    required this.isLoading,
+  });
 
   @override
   State<_CurrencyBalanceCarousel> createState() =>
@@ -625,49 +912,58 @@ class _CurrencyBalanceCarouselState extends State<_CurrencyBalanceCarousel> {
                           Row(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
-                              Flexible(
-                                child: FittedBox(
-                                  fit: BoxFit.scaleDown,
-                                  child: Text(
-                                    card.value,
-                                    style: GoogleFonts.redHatDisplay(
-                                      color: bs.textPrimary,
-                                      fontSize: 32,
-                                      fontWeight: FontWeight.w700,
+                              if (widget.isLoading)
+                                const _SkeletonBar(
+                                    width: 150, height: 32, radius: 8)
+                              else ...[
+                                Flexible(
+                                  child: FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    child: Text(
+                                      card.value,
+                                      style: GoogleFonts.redHatDisplay(
+                                        color: bs.textPrimary,
+                                        fontSize: 32,
+                                        fontWeight: FontWeight.w700,
+                                      ),
                                     ),
                                   ),
                                 ),
-                              ),
-                              IconButton(
-                                onPressed: () => setState(
-                                    () => _hideBalance = !_hideBalance),
-                                tooltip: _hideBalance
-                                    ? 'Show balance'
-                                    : 'Hide balance',
-                                icon: Icon(
-                                  _hideBalance
-                                      ? Icons.visibility_off_rounded
-                                      : Icons.visibility_rounded,
-                                  size: 18,
-                                  color: bs.textMuted,
+                                IconButton(
+                                  onPressed: () => setState(
+                                      () => _hideBalance = !_hideBalance),
+                                  tooltip: _hideBalance
+                                      ? 'Show balance'
+                                      : 'Hide balance',
+                                  icon: Icon(
+                                    _hideBalance
+                                        ? Icons.visibility_off_rounded
+                                        : Icons.visibility_rounded,
+                                    size: 18,
+                                    color: bs.textMuted,
+                                  ),
+                                  constraints: const BoxConstraints(
+                                      minWidth: 36, minHeight: 36),
+                                  padding: EdgeInsets.zero,
                                 ),
-                                constraints: const BoxConstraints(
-                                    minWidth: 36, minHeight: 36),
-                                padding: EdgeInsets.zero,
-                              ),
+                              ],
                             ],
                           ),
                           const SizedBox(height: 4),
-                          Text(
-                            card.subtitle,
-                            textAlign: TextAlign.center,
-                            overflow: TextOverflow.ellipsis,
-                            style: GoogleFonts.redHatDisplay(
-                              color: bs.textSecondary,
-                              fontSize: 13,
-                              fontWeight: FontWeight.w500,
+                          if (widget.isLoading)
+                            const _SkeletonBar(
+                                width: 110, height: 11, radius: 6)
+                          else
+                            Text(
+                              card.subtitle,
+                              textAlign: TextAlign.center,
+                              overflow: TextOverflow.ellipsis,
+                              style: GoogleFonts.redHatDisplay(
+                                color: bs.textSecondary,
+                                fontSize: 13,
+                                fontWeight: FontWeight.w500,
+                              ),
                             ),
-                          ),
                           const SizedBox(height: 2),
                           Text(
                             card.footer,

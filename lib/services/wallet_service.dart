@@ -2,6 +2,8 @@ import 'package:flutter/foundation.dart';
 import '../app/app.locator.dart';
 import '../core/data/models/api_models.dart';
 import '../core/data/repositories/repository.dart';
+import '../core/utils/idempotency.dart';
+import 'notifications_service.dart';
 
 class WalletService {
   final _repository = locator<Repository>();
@@ -11,6 +13,10 @@ class WalletService {
 
   List<BitSaveTransaction> _transactions = [];
   List<BitSaveTransaction> get transactions => _transactions;
+
+  /// Holds the deposit key while an attempt is unfinished so retries do not
+  /// create duplicate transactions.
+  final IdempotencyAttempt _depositAttempt = IdempotencyAttempt();
 
   // ── Fetch wallet (mocked server-side — just reads what's there) ────────────
   Future<BitSaveWallet?> fetchWallet() async {
@@ -55,6 +61,8 @@ class WalletService {
             .toList()
           ..sort((a, b) => (b.createdAt ?? DateTime(0))
               .compareTo(a.createdAt ?? DateTime(0)));
+
+        await NotificationsService.instance.syncFromTransactions(_transactions);
       }
     } catch (e) {
       debugPrint('WalletService.fetchTransactions error: $e');
@@ -89,10 +97,16 @@ class WalletService {
 
   // ── Initiate a deposit (mocked) ────────────────────────────────────────────
   /// Call after the user confirms the quote. Returns the pending Transaction.
+  ///
+  /// Retries with the same [amountNgn], [quoteId] and [goalId] reuse the same
+  /// Idempotency-Key until the server accepts the transaction. A successful
+  /// call ends the attempt, so the next (even identical) deposit gets a new
+  /// key.
   Future<BitSaveTransaction?> initiateDeposit({
     required double amountNgn,
     String? quoteId,
     String? goalId,
+    String? idempotencyKey,
   }) async {
     try {
       final body = <String, dynamic>{
@@ -100,17 +114,24 @@ class WalletService {
         if (quoteId != null) 'quote_id': quoteId,
         if (goalId != null) 'goal_id': goalId,
       };
-      final idempotencyKey =
-          'bitsave_${DateTime.now().millisecondsSinceEpoch}_${amountNgn.toStringAsFixed(0)}';
+      final fingerprint =
+          '${amountNgn.toStringAsFixed(2)}|${quoteId ?? ''}|${goalId ?? ''}';
+      final key = idempotencyKey ??
+          _depositAttempt.keyFor(fingerprint, prefix: 'bitsave_deposit');
       final resp = await _repository.initiateDeposit(
         body,
-        idempotencyKey: idempotencyKey,
+        idempotencyKey: key,
       );
       if (resp.isSuccess && resp.data != null) {
         final data = resp.data as Map<String, dynamic>?;
         if (data != null) {
           final tx = BitSaveTransaction.fromJson(data);
           _transactions.insert(0, tx);
+          // The server accepted the attempt: the key must not be reused for
+          // the next deposit.
+          _depositAttempt.complete();
+          await NotificationsService.instance
+              .syncFromTransactions(_transactions);
           return tx;
         }
       }
@@ -123,5 +144,6 @@ class WalletService {
   void clear() {
     _wallet = null;
     _transactions = [];
+    _depositAttempt.complete();
   }
 }

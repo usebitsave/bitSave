@@ -25,7 +25,8 @@ void prettyPrintJson(dynamic object, {String? tag}) {
   const int chunkSize = 800;
 
   for (var i = 0; i < jsonString.length; i += chunkSize) {
-    final end = (i + chunkSize > jsonString.length) ? jsonString.length : i + chunkSize;
+    final end =
+        (i + chunkSize > jsonString.length) ? jsonString.length : i + chunkSize;
     debugPrint('${tag ?? ''}${jsonString.substring(i, end)}');
   }
 }
@@ -87,11 +88,12 @@ class DashboardViewModel extends BaseViewModel {
   double _cryptoBalance = 0.0;
   double _cryptoBalanceInSats = 0.0;
   double _todayChange = 0.0;
+  bool _balanceLoading = true;
   List<Transaction> _transactions = [];
   List<TodoItem> _todos = [];
 
   void loadProfile(User userFromApi) {
-    profile.value = userFromApi;   // Save to global state
+    profile.value = userFromApi; // Save to global state
     notifyListeners();
   }
 
@@ -103,7 +105,8 @@ class DashboardViewModel extends BaseViewModel {
   // Mavapay data
   MavapayBalance? _mavapayBalance;
   MavapayExchangeRate? _exchangeRate;
-  String get _userId => _authService.apiProfile?.id ?? _authService.currentUser?.uid ?? '';
+  String get _userId =>
+      _authService.apiProfile?.id ?? _authService.currentUser?.uid ?? '';
 
   // Notifications and updates
   List<NotificationModel> notifications = [];
@@ -115,6 +118,10 @@ class DashboardViewModel extends BaseViewModel {
   double get cryptoBalance => _cryptoBalance;
   double get cryptoBalanceInSats => _cryptoBalanceInSats;
   double get todayChange => _todayChange;
+
+  /// True until the first transaction/wallet fetch completes. While true the
+  /// dashboard renders skeletons instead of a zero balance.
+  bool get isBalanceLoading => _balanceLoading;
   List<Transaction> get transactions => _transactions;
   List<TodoItem> get todos => _todos;
   List<UpdateModel> get updates => _updates;
@@ -147,7 +154,8 @@ class DashboardViewModel extends BaseViewModel {
         int totalSats = 0;
         for (final t in apiTxns) {
           final isDebit = t.type.toUpperCase() == 'WITHDRAWAL';
-          if (t.status.toUpperCase() != 'FAILED' && t.status.toUpperCase() != 'CANCELLED') {
+          if (t.status.toUpperCase() != 'FAILED' &&
+              t.status.toUpperCase() != 'CANCELLED') {
             if (isDebit) {
               totalSats -= t.btcAmountSats;
             } else {
@@ -162,14 +170,14 @@ class DashboardViewModel extends BaseViewModel {
           final amount = double.tryParse(t.fiatAmount) ?? 0.0;
           final isDebit = t.type == 'WITHDRAWAL' || t.type == 'SAVINGS';
           return Transaction(
-            recipient: t.type == 'DEPOSIT' ? 'Deposit' : (t.type.isEmpty ? 'Savings' : t.type),
+            recipient: t.type == 'DEPOSIT'
+                ? 'Deposit'
+                : (t.type.isEmpty ? 'Savings' : t.type),
             amount: isDebit ? -amount : amount,
             time: t.createdAt != null
-                ? '${t.createdAt!.hour.toString().padLeft(2,'0')}:${t.createdAt!.minute.toString().padLeft(2,'0')}'
+                ? '${t.createdAt!.hour.toString().padLeft(2, '0')}:${t.createdAt!.minute.toString().padLeft(2, '0')}'
                 : '',
-            date: t.createdAt != null
-                ? _relativeDate(t.createdAt!)
-                : '',
+            date: t.createdAt != null ? _relativeDate(t.createdAt!) : '',
           );
         }).toList();
       } else {
@@ -177,9 +185,13 @@ class DashboardViewModel extends BaseViewModel {
         _cryptoBalanceInSats = 0.0;
       }
       _todayChange = _bitcoinPriceService.change24h.value;
-      notifyListeners();
     } catch (e) {
       log.e('Error fetching transactions: $e');
+    } finally {
+      // The first fetch always ends in a known state, so switch the balance
+      // card and recent activity from skeleton to real (or empty) data.
+      _balanceLoading = false;
+      notifyListeners();
     }
   }
 
@@ -188,7 +200,7 @@ class DashboardViewModel extends BaseViewModel {
     final diff = now.difference(dt).inDays;
     if (diff == 0) return 'Today';
     if (diff == 1) return 'Yesterday';
-    return '${dt.day.toString().padLeft(2,'0')}/${dt.month.toString().padLeft(2,'0')}/${dt.year}';
+    return '${dt.day.toString().padLeft(2, '0')}/${dt.month.toString().padLeft(2, '0')}/${dt.year}';
   }
 
   Future<void> _saveTransactionToFirestore(Transaction tx) async {
@@ -246,6 +258,7 @@ class DashboardViewModel extends BaseViewModel {
       notifyListeners();
     }
   }
+
   void handleAddAction(int accountType) {
     // Handle add action based on account type
     if (accountType == 0) {
@@ -262,12 +275,12 @@ class DashboardViewModel extends BaseViewModel {
   Future<void> addNairaFunds(double nairaAmount, double satsAmount) async {
     try {
       setBusy(true);
-      
+
       // Update the balances locally
       _totalBalance += nairaAmount;
       _cryptoBalanceInSats += satsAmount;
       _cryptoBalance = CurrencyConverter.satsToBitcoin(_cryptoBalanceInSats);
-      
+
       // Add transaction record
       final tx = Transaction(
         recipient: "Mavapay Deposit",
@@ -277,10 +290,10 @@ class DashboardViewModel extends BaseViewModel {
       );
       _transactions.insert(0, tx);
       await _saveTransactionToFirestore(tx);
-      
-      log.i('Added ₦${nairaAmount.toStringAsFixed(2)} and ${satsAmount.toStringAsFixed(0)} sats');
+
+      log.i(
+          'Added ₦${nairaAmount.toStringAsFixed(2)} and ${satsAmount.toStringAsFixed(0)} sats');
       notifyListeners();
-      
     } catch (e) {
       log.e('Error adding Naira funds: $e');
     } finally {
@@ -289,7 +302,8 @@ class DashboardViewModel extends BaseViewModel {
   }
 
   /// Save Naira to Bitcoin — deducts from wallet, converts to sats, stores lock plan in Firestore
-  Future<void> saveToBitcoin(double nairaAmount, int lockMonths, BuildContext context) async {
+  Future<void> saveToBitcoin(
+      double nairaAmount, int lockMonths, BuildContext context) async {
     setBusy(true);
     try {
       final authService = locator<AuthenticationService>();
@@ -306,7 +320,9 @@ class DashboardViewModel extends BaseViewModel {
       if (nairaAmount > currentBalance) {
         if (context.mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('Insufficient balance. You have ₦${currentBalance.toStringAsFixed(2)}.')),
+            SnackBar(
+                content: Text(
+                    'Insufficient balance. You have ₦${currentBalance.toStringAsFixed(2)}.')),
           );
         }
         return;
@@ -317,12 +333,15 @@ class DashboardViewModel extends BaseViewModel {
       try {
         final rateResp = await _mavapayService.getBitcoinExchangeRate();
         if (rateResp.statusCode == 200 && rateResp.data['success'] == true) {
-          btcPriceNGN = (rateResp.data['data']['rate'] ?? btcPriceNGN).toDouble();
+          btcPriceNGN =
+              (rateResp.data['data']['rate'] ?? btcPriceNGN).toDouble();
         } else {
           try {
             final dio = Dio();
-            final resp = await dio.get('https://api.coingecko.com/api/v3/simple/price?ids=bitcoin&vs_currencies=ngn');
-            if (resp.statusCode == 200 && resp.data['bitcoin']?['ngn'] != null) {
+            final resp = await dio.get(
+                'https://api.coingecko.com/api/v3/simple/price?ids=bitcoin&vs_currencies=ngn');
+            if (resp.statusCode == 200 &&
+                resp.data['bitcoin']?['ngn'] != null) {
               btcPriceNGN = (resp.data['bitcoin']['ngn'] as num).toDouble();
               log.i('Fetched CoinGecko rate: 1 BTC = ₦$btcPriceNGN');
             }
@@ -333,7 +352,8 @@ class DashboardViewModel extends BaseViewModel {
       } catch (_) {
         try {
           final dio = Dio();
-          final resp = await dio.get('https://api.coingecko.com/api/v3/simple/price?ids=bitcoin&vs_currencies=ngn');
+          final resp = await dio.get(
+              'https://api.coingecko.com/api/v3/simple/price?ids=bitcoin&vs_currencies=ngn');
           if (resp.statusCode == 200 && resp.data['bitcoin']?['ngn'] != null) {
             btcPriceNGN = (resp.data['bitcoin']['ngn'] as num).toDouble();
             log.i('Fetched CoinGecko rate: 1 BTC = ₦$btcPriceNGN');
@@ -351,16 +371,22 @@ class DashboardViewModel extends BaseViewModel {
           nairaAmount: nairaAmount,
           userId: user.uid,
         );
-        if (convertResp.statusCode == 200 && convertResp.data['success'] == true) {
-          final conversionResult = MavapayConversionResult.fromJson(convertResp.data['data']);
-          satsAmount = CurrencyConverter.bitcoinToSats(conversionResult.toAmount).round();
+        if (convertResp.statusCode == 200 &&
+            convertResp.data['success'] == true) {
+          final conversionResult =
+              MavapayConversionResult.fromJson(convertResp.data['data']);
+          satsAmount =
+              CurrencyConverter.bitcoinToSats(conversionResult.toAmount)
+                  .round();
           exchangeRateUsed = conversionResult.exchangeRate;
         } else {
-          satsAmount = CurrencyConverter.nairaToSats(nairaAmount, btcPriceNGN).round();
+          satsAmount =
+              CurrencyConverter.nairaToSats(nairaAmount, btcPriceNGN).round();
         }
       } catch (e) {
         log.w('Mavapay conversion failed: $e, using local conversion fallback');
-        satsAmount = CurrencyConverter.nairaToSats(nairaAmount, btcPriceNGN).round();
+        satsAmount =
+            CurrencyConverter.nairaToSats(nairaAmount, btcPriceNGN).round();
       }
 
       // Store lock plan in vault
@@ -375,7 +401,8 @@ class DashboardViewModel extends BaseViewModel {
         targetMaturityDate: DateTime.now().add(Duration(days: lockMonths * 30)),
         isMatured: false,
       );
-      log.i('Created lock plan: ${lockPlan.lockId} for ${lockPlan.satsAllocated} sats');
+      log.i(
+          'Created lock plan: ${lockPlan.lockId} for ${lockPlan.satsAllocated} sats');
 
       // Update local balance
       _totalBalance -= nairaAmount;
@@ -397,11 +424,14 @@ class DashboardViewModel extends BaseViewModel {
 
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('₦${nairaAmount.toStringAsFixed(0)} saved as $satsAmount sats! 🔒')),
+          SnackBar(
+              content: Text(
+                  '₦${nairaAmount.toStringAsFixed(0)} saved as $satsAmount sats! 🔒')),
         );
       }
 
-      log.i('Saved ₦$nairaAmount → $satsAmount sats, locked for $lockMonths months');
+      log.i(
+          'Saved ₦$nairaAmount → $satsAmount sats, locked for $lockMonths months');
     } catch (e) {
       log.e('Error saving to Bitcoin: $e');
       if (context.mounted) {
@@ -419,19 +449,21 @@ class DashboardViewModel extends BaseViewModel {
     try {
       // Fetch user balance
       final balanceResponse = await _mavapayService.getUserBalance(_userId);
-      if (balanceResponse.statusCode == 200 && balanceResponse.data['success'] == true) {
+      if (balanceResponse.statusCode == 200 &&
+          balanceResponse.data['success'] == true) {
         _mavapayBalance = MavapayBalance.fromJson(balanceResponse.data['data']);
         _cryptoBalanceInSats = _mavapayBalance!.bitcoinBalanceInSats;
         _cryptoBalance = CurrencyConverter.satsToBitcoin(_cryptoBalanceInSats);
         _totalBalance = _mavapayBalance!.nairaBalance;
       }
-      
+
       // Fetch exchange rate
       final rateResponse = await _mavapayService.getBitcoinExchangeRate();
-      if (rateResponse.statusCode == 200 && rateResponse.data['success'] == true) {
+      if (rateResponse.statusCode == 200 &&
+          rateResponse.data['success'] == true) {
         _exchangeRate = MavapayExchangeRate.fromJson(rateResponse.data['data']);
       }
-      
+
       notifyListeners();
     } catch (e) {
       log.e('Error initializing Mavapay data: $e');
@@ -446,8 +478,6 @@ class DashboardViewModel extends BaseViewModel {
   void handleReceiveAction(int accountType) {
     // Handle receive action
     print('Receive action for ${accountType == 0 ? 'Fiat' : 'Crypto'}');
-
-
   }
 
   void handleSwapAction(int accountType) {
@@ -471,7 +501,6 @@ class DashboardViewModel extends BaseViewModel {
     notifyListeners();
   }
 
-
   Future<void> refreshData() async {
     setBusy(true);
     final authService = locator<AuthenticationService>();
@@ -487,13 +516,11 @@ class DashboardViewModel extends BaseViewModel {
     setBusy(false);
   }
 
-
   Future<bool> verifyPublicId(String publicId) async {
     setBusy(true);
     setBusy(false);
     return false;
   }
-
 
   @override
   void dispose() {

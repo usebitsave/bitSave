@@ -137,7 +137,8 @@ class AuthViewModel extends BaseViewModel {
         );
       }
     } catch (e) {
-      final errMsg = "Registration failed: $e";
+      debugPrint('Registration error: $e');
+      const errMsg = "Could not create your account. Please try again.";
       locator<SnackbarService>().showSnackbar(
         message: errMsg,
       );
@@ -180,7 +181,8 @@ class AuthViewModel extends BaseViewModel {
         locator<SnackbarService>().showSnackbar(message: errMsg);
       }
     } catch (e) {
-      final errMsg = "Login error: $e";
+      debugPrint('Login error: $e');
+      const errMsg = "Could not sign you in. Please try again.";
       setError(errMsg);
       locator<SnackbarService>().showSnackbar(message: errMsg);
     } finally {
@@ -206,8 +208,9 @@ class AuthViewModel extends BaseViewModel {
         message: "A new verification link has been sent to your email.",
       );
     } catch (e) {
+      debugPrint('Send verification email error: $e');
       locator<SnackbarService>().showSnackbar(
-        message: "Failed to send verification link: $e",
+        message: "Could not send the verification link. Please try again.",
       );
     }
   }
@@ -238,14 +241,14 @@ class AuthViewModel extends BaseViewModel {
         startCountdown();
       } else {
         locator<SnackbarService>().showSnackbar(
-          message: resp.data["message"] ?? "Failed to resend OTP",
+          message: resp.errorMessage,
           duration: const Duration(seconds: 2),
         );
       }
     } catch (e) {
       debugPrint("Error resending OTP: $e");
       locator<SnackbarService>().showSnackbar(
-        message: "Error sending OTP: $e",
+        message: "Could not resend the code. Please try again.",
         duration: const Duration(seconds: 2),
       );
     } finally {

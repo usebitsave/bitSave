@@ -145,23 +145,24 @@ class ApiService {
       switch (e.type) {
         case DioErrorType.connectTimeout:
           statusCode = 504;
-          message = "Connection timeout";
+          message = "Connection timed out. Check your network and try again.";
           break;
         case DioErrorType.receiveTimeout:
           statusCode = 504;
-          message = "Receive timeout";
+          message = "The server took too long to respond. Please try again.";
           break;
         case DioErrorType.sendTimeout:
           statusCode = 504;
-          message = "Send timeout";
+          message = "Upload timed out. Check your connection and try again.";
           break;
         case DioErrorType.cancel:
           statusCode = 499;
-          message = "Request was cancelled";
+          message = "The request was cancelled.";
           break;
         default:
           statusCode = 503;
-          message = "Unable to connect to server. Please check your network.";
+          message =
+              "Unable to connect. Check your internet connection and try again.";
           break;
       }
 
@@ -177,7 +178,7 @@ class ApiService {
       return ApiResponse(
         Response(
           statusCode: 500,
-          data: {"error": e.toString()},
+          data: {"error": "Something went wrong. Please try again."},
           requestOptions: RequestOptions(path: formattedEndpoint),
         ),
       );

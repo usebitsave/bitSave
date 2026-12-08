@@ -5,6 +5,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:stacked/stacked.dart';
 
 import '../../common/app_colors.dart';
+import '../../components/bitsave_components.dart';
 import 'startup_viewmodel.dart';
 
 class StartupView extends StackedView<StartupViewModel> {
@@ -16,6 +17,30 @@ class StartupView extends StackedView<StartupViewModel> {
     StartupViewModel viewModel,
     Widget? child,
   ) {
+    // Blocking states: never show a fake balance or app content.
+    if (viewModel.isMaintenance) {
+      return _StartupGate(
+        icon: Icons.construction_rounded,
+        title: 'Under maintenance',
+        message: viewModel.maintenanceMessage,
+        actionLabel: 'Try again',
+        onAction: viewModel.runStartupLogic,
+      );
+    }
+
+    if (viewModel.requiresUpdate) {
+      return _StartupGate(
+        icon: Icons.system_update_rounded,
+        title: 'Update required',
+        message:
+            'Your installed version is ${viewModel.currentVersion ?? 'unknown'}, '
+            'but bitSave ${viewModel.minimumVersion} or newer is required. '
+            'Update the app from your app store, then reopen it.',
+        actionLabel: 'Check again',
+        onAction: viewModel.runStartupLogic,
+      );
+    }
+
     final size = MediaQuery.sizeOf(context);
     // Scale with both width and height so the lockup fits small
     // landscape/short screens as well as tall phones.
@@ -143,4 +168,87 @@ class StartupView extends StackedView<StartupViewModel> {
       SchedulerBinding.instance.addPostFrameCallback(
         (timeStamp) => viewModel.runStartupLogic(),
       );
+}
+
+/// Full-screen blocking state used for maintenance and forced updates.
+class _StartupGate extends StatelessWidget {
+  final IconData icon;
+  final String title;
+  final String message;
+  final String actionLabel;
+  final VoidCallback onAction;
+
+  const _StartupGate({
+    required this.icon,
+    required this.title,
+    required this.message,
+    required this.actionLabel,
+    required this.onAction,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: Container(
+        decoration: const BoxDecoration(
+          gradient: RadialGradient(
+            center: Alignment(-0.2, -0.6),
+            radius: 1.1,
+            colors: [kcPrimaryColor, Colors.black],
+            stops: [0.0, 1.0],
+          ),
+        ),
+        child: SafeArea(
+          child: Center(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(28),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 420),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Image.asset(
+                      'assets/images/bitsave_logo_mark.png',
+                      width: 84,
+                      height: 84,
+                      fit: BoxFit.contain,
+                      excludeFromSemantics: true,
+                    ),
+                    const SizedBox(height: 24),
+                    Icon(icon, color: kcAccentColor, size: 36),
+                    const SizedBox(height: 16),
+                    Text(
+                      title,
+                      textAlign: TextAlign.center,
+                      style: GoogleFonts.redHatDisplay(
+                        color: Colors.white,
+                        fontSize: 24,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    Text(
+                      message,
+                      textAlign: TextAlign.center,
+                      style: GoogleFonts.redHatDisplay(
+                        color: Colors.white.withValues(alpha: 0.7),
+                        fontSize: 15,
+                        height: 1.45,
+                      ),
+                    ),
+                    const SizedBox(height: 24),
+                    BitSavePrimaryButton(
+                      label: actionLabel,
+                      onPressed: onAction,
+                      backgroundColor: kcAccentColor,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }

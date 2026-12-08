@@ -7,6 +7,7 @@ import '../../../services/breez_wallet_service.dart';
 import '../../../services/wallet_service.dart';
 import '../../common/app_theme.dart';
 import '../../components/bitsave_components.dart';
+import 'goal_amounts.dart';
 import 'goals_viewmodel.dart';
 
 class GoalDetailView extends StatefulWidget {
@@ -34,17 +35,17 @@ class _GoalDetailViewState extends State<GoalDetailView> {
 
     final goalTxs =
         walletService.transactions.where((tx) => tx.goalId == goal.id).toList();
-    final confirmedSats = goalTxs
-        .where((tx) => tx.status.toLowerCase() == 'completed')
-        .fold<int>(0, (sum, tx) => sum + tx.btcAmountSats);
-    final hasRate = priceService.btcPriceNgn.value > 0;
-    final targetSats =
-        hasRate ? priceService.ngnToSats(goal.targetAmountDouble) : 0;
-    final remainingSats =
-        (targetSats - confirmedSats) < 0 ? 0 : (targetSats - confirmedSats);
-    final estimatedNgn = hasRate ? priceService.satsToNgn(confirmedSats) : null;
-    final progress =
-        targetSats > 0 ? (confirmedSats / targetSats).clamp(0.0, 1.0) : 0.0;
+    // Same resolver as the goals list, so card and detail always agree.
+    final amounts = resolveGoalAmounts(
+      goal: goal,
+      btcPriceNgn: priceService.btcPriceNgn.value,
+      allocatedSats: allocatedSatsForGoal(goal.id, walletService.transactions),
+    );
+    final confirmedSats = amounts.savedSats;
+    final targetSats = amounts.targetSats;
+    final remainingSats = amounts.remainingSats;
+    final estimatedNgn = amounts.estimatedSavedNgn;
+    final progress = amounts.progress;
 
     final deadlineStr = goal.deadline != null
         ? DateFormat('MMM d, y').format(goal.deadline!.toLocal())

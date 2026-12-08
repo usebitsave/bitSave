@@ -16,6 +16,31 @@ class AppConfig {
   /// endpoints, payloads and base URLs below are unchanged and ready.
   static const bool backendEnabled = false;
 
+  /// Minimum app version supported by this build. Bump this when a release
+  /// introduces a breaking API change. It is a local constant for now; the
+  /// remote config endpoint can override it in the integration phase.
+  static const String minimumSupportedVersion = '1.0.0';
+
+  /// When true the splash screen blocks the app with a maintenance message.
+  /// Placeholder until a remote config/maintenance endpoint exists.
+  static const bool maintenanceMode = false;
+
+  static const String maintenanceMessage =
+      'BitSave is temporarily unavailable while we perform maintenance. '
+      'Please try again shortly.';
+
+  /// Version of the legal documents the user accepts at registration.
+  /// Bump when the approved Terms/Privacy copy changes.
+  static const String termsVersion = '1.0';
+
+  /// Date the current Terms/Privacy text took effect, shown in the in-app
+  /// legal reader. Update together with [termsVersion] when copy changes.
+  static const String legalEffectiveDate = '1 January 2026';
+
+  /// Support inbox used by Contact Support and issue reports until an in-app
+  /// ticketing endpoint is available.
+  static const String supportEmail = 'support@bitsave.io';
+
   static Environment get environment => _environment;
 
   static void setEnvironment(Environment env) {

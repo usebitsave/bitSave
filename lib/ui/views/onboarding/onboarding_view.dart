@@ -58,7 +58,7 @@ const _pages = <({
     normalText: 'Lock & Build\n',
     highlightedText: 'Your Wealth.',
     subtitle:
-        'Secure your assets with confidence and track your portfolio growth effortlessly.',
+        'Receive and send Bitcoin whenever you need, with your keys kept safely on your device.',
   ),
 ];
 

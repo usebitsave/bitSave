@@ -9,6 +9,8 @@ import '../core/utils/local_store_dir.dart';
 import '../core/utils/local_stotage.dart';
 import '../models/user_model.dart';
 import '../state.dart';
+import 'local_profile_store.dart';
+import 'notifications_service.dart';
 
 class AuthenticationService {
   final _secureStorage = locator<SecureStorageService>();
@@ -32,7 +34,8 @@ class AuthenticationService {
   }
 
   /// Sets up user state after receiving JWT token from register or login
-  Future<bool> handleAuthSuccess(String token, {String? email, String? fullName}) async {
+  Future<bool> handleAuthSuccess(String token,
+      {String? email, String? fullName}) async {
     // 1. Store JWT token securely
     await _secureStorage.saveToken(token);
 
@@ -124,9 +127,50 @@ class AuthenticationService {
     }
   }
 
+  /// Applies a device-saved profile edit to the in-memory user so every
+  /// screen sees the new name/phone immediately. Persistence itself is owned
+  /// by [LocalProfileStore]; an empty [phone] clears the number.
+  void applyLocalProfile({required String fullName, String phone = ''}) {
+    final trimmedName = fullName.trim();
+    final trimmedPhone = phone.trim();
+
+    if (_currentUser != null && trimmedName.isNotEmpty) {
+      _currentUser = _currentUser!.copyWith(fullName: trimmedName);
+    }
+
+    final old = profile.value;
+    profile.value = legacy.User(
+      id: old.id,
+      username: old.username,
+      email: old.email,
+      firstName: trimmedName.isNotEmpty ? trimmedName : old.firstName,
+      lastName: old.lastName,
+      otherName: old.otherName,
+      houseNumber: old.houseNumber,
+      houseDescription: old.houseDescription,
+      gender: old.gender,
+      phone: trimmedPhone.isEmpty ? null : trimmedPhone,
+      emailVerified: old.emailVerified,
+      phoneVerified: old.phoneVerified,
+      device: old.device,
+      picture: old.picture,
+      proofOfAddress: old.proofOfAddress,
+      country: old.country,
+      addressPOJO: old.addressPOJO,
+      createdBy: old.createdBy,
+      organizations: old.organizations,
+      status: old.status,
+      approvalStatus: old.approvalStatus,
+      userDevicePojos: old.userDevicePojos,
+      createdAt: old.createdAt,
+    );
+  }
+
   Future<void> logout() async {
     await _secureStorage.clearAuth();
     await _localStorage.delete(LocalStorageDir.authUser);
+    await NotificationsService.instance.reset();
+    await LocalProfileStore().clear();
     _currentUser = null;
     _apiProfile = null;
     _currentUserId = null;

@@ -304,6 +304,11 @@ class _SendBitcoinViewState extends State<SendBitcoinView> {
               label: 'Amount',
               value: BitSaveFormatters.formatSats(sats),
             ),
+            BitSaveKeyValueRow(
+              label: _isLightning ? 'Routing Fee' : 'Network Fee',
+              value: 'Calculated when sending',
+              valueColor: context.bsTheme.textMuted,
+            ),
             Divider(
                 color: context.bsTheme.border.withValues(alpha: 0.6),
                 height: 24),

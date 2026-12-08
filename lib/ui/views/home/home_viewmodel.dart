@@ -18,8 +18,7 @@ class HomeViewModel extends BaseViewModel {
   double get walletBalance =>
       _authenticationService.currentUser?.walletBalanceNGN ?? 0.0;
 
-  String get userName =>
-      _authenticationService.currentUser?.fullName ?? 'User';
+  String get userName => _authenticationService.currentUser?.fullName ?? 'User';
 
   int selectedIndex = 0;
   final PageController pageController = PageController();
@@ -28,12 +27,13 @@ class HomeViewModel extends BaseViewModel {
   late final List<Widget> pages = [
     DashboardView(
       onViewGoals: () => changeSelectedPage(1),
+      onViewActivity: () => changeSelectedPage(2),
       onOpenProfile: () => changeSelectedPage(4),
-    ),                              // 0 – Home
-    const GoalsView(),              // 1 – Save
-    const ActivityView(),           // 2 – Activity
-    const WalletOverviewView(),     // 3 – Wallet
-    const ProfileView(),            // 4 – Profile
+    ), // 0 – Home
+    const GoalsView(), // 1 – Save
+    const ActivityView(), // 2 – Activity
+    const WalletOverviewView(), // 3 – Wallet
+    const ProfileView(), // 4 – Profile
   ];
 
   void changeSelectedPage(int index) {
@@ -46,5 +46,4 @@ class HomeViewModel extends BaseViewModel {
     pageController.dispose();
     super.dispose();
   }
-
 }

@@ -1,8 +1,17 @@
+import 'dart:convert';
+
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:stacked/stacked.dart';
+
+import '../../../app/app.locator.dart';
+import '../../../core/config/app_config.dart';
+import '../../../core/utils/local_store_dir.dart';
+import '../../../core/utils/local_stotage.dart';
 import '../../common/app_colors.dart';
 import '../../components/auth_text_field.dart';
+import '../legal/legal_views.dart';
 import 'auth_view.dart';
 import 'auth_viewmodel.dart';
 
@@ -21,9 +30,50 @@ class _RegisterState extends State<RegisterScreen> {
       TextEditingController();
   bool _confirmObscure = true;
 
+  bool _acceptedTerms = false;
+  bool _showConsentError = false;
+
+  late final TapGestureRecognizer _termsRecognizer;
+  late final TapGestureRecognizer _privacyRecognizer;
+
+  @override
+  void initState() {
+    super.initState();
+    _termsRecognizer = TapGestureRecognizer()..onTap = () => _openTerms();
+    _privacyRecognizer = TapGestureRecognizer()..onTap = () => _openPrivacy();
+  }
+
+  void _openTerms() {
+    Navigator.of(context).push(
+      MaterialPageRoute(builder: (_) => const TermsOfServiceView()),
+    );
+  }
+
+  void _openPrivacy() {
+    Navigator.of(context).push(
+      MaterialPageRoute(builder: (_) => const PrivacyPolicyView()),
+    );
+  }
+
+  /// Records the accepted legal version and timestamp locally. The backend
+  /// receives the same consent metadata with the registration request once
+  /// the endpoint supports it.
+  Future<void> _recordConsent() async {
+    await locator<LocalStorage>().save(
+      LocalStorageDir.termsConsent,
+      jsonEncode({
+        'accepted': true,
+        'version': AppConfig.termsVersion,
+        'acceptedAt': DateTime.now().toUtc().toIso8601String(),
+      }),
+    );
+  }
+
   @override
   void dispose() {
     _confirmPasswordController.dispose();
+    _termsRecognizer.dispose();
+    _privacyRecognizer.dispose();
     super.dispose();
   }
 
@@ -201,6 +251,88 @@ class _RegisterState extends State<RegisterScreen> {
 
                           const SizedBox(height: 32),
 
+                          // ── Terms & Privacy consent ─────────────────────
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              SizedBox(
+                                width: 24,
+                                height: 24,
+                                child: Checkbox(
+                                  value: _acceptedTerms,
+                                  onChanged: (value) => setState(() {
+                                    _acceptedTerms = value ?? false;
+                                    if (_acceptedTerms) {
+                                      _showConsentError = false;
+                                    }
+                                  }),
+                                  activeColor: kcAccentColor,
+                                  checkColor: Colors.white,
+                                  side: BorderSide(
+                                    color: _showConsentError
+                                        ? Colors.redAccent
+                                        : Colors.white.withValues(alpha: 0.45),
+                                    width: 1.6,
+                                  ),
+                                  materialTapTargetSize:
+                                      MaterialTapTargetSize.shrinkWrap,
+                                  visualDensity: VisualDensity.compact,
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text.rich(
+                                  TextSpan(
+                                    text: 'I agree to the ',
+                                    style: GoogleFonts.redHatDisplay(
+                                      color:
+                                          Colors.white.withValues(alpha: 0.65),
+                                      fontSize: 13.5,
+                                      height: 1.4,
+                                    ),
+                                    children: [
+                                      TextSpan(
+                                        text: 'Terms of Service',
+                                        style: GoogleFonts.redHatDisplay(
+                                          color: kcAccentColor,
+                                          fontSize: 13.5,
+                                          fontWeight: FontWeight.w600,
+                                          height: 1.4,
+                                        ),
+                                        recognizer: _termsRecognizer,
+                                      ),
+                                      const TextSpan(text: ' and '),
+                                      TextSpan(
+                                        text: 'Privacy Policy',
+                                        style: GoogleFonts.redHatDisplay(
+                                          color: kcAccentColor,
+                                          fontSize: 13.5,
+                                          fontWeight: FontWeight.w600,
+                                          height: 1.4,
+                                        ),
+                                        recognizer: _privacyRecognizer,
+                                      ),
+                                      const TextSpan(text: '.'),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          if (_showConsentError)
+                            Padding(
+                              padding: const EdgeInsets.only(left: 32, top: 8),
+                              child: Text(
+                                'Please accept the Terms and Privacy Policy to continue.',
+                                style: GoogleFonts.redHatDisplay(
+                                  color: Colors.redAccent,
+                                  fontSize: 12.5,
+                                ),
+                              ),
+                            ),
+
+                          const SizedBox(height: 24),
+
                           // ── Continue button ──────────────────────────────
                           SizedBox(
                             width: double.infinity,
@@ -208,14 +340,21 @@ class _RegisterState extends State<RegisterScreen> {
                             child: ElevatedButton(
                               onPressed: model.isBusy
                                   ? null
-                                  : () {
+                                  : () async {
+                                      if (!_acceptedTerms) {
+                                        setState(
+                                            () => _showConsentError = true);
+                                        return;
+                                      }
                                       if (_formKey.currentState!.validate()) {
                                         model.register(
                                           fullName: model.firstname.text.trim(),
                                           // Next step before the dashboard:
                                           // create the 4-digit transaction PIN.
-                                          onSuccess: () => widget
-                                              .onSwitch(AuthType.createPin),
+                                          onSuccess: () async {
+                                            await _recordConsent();
+                                            widget.onSwitch(AuthType.createPin);
+                                          },
                                         );
                                       }
                                     },
