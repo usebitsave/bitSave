@@ -268,3 +268,15 @@ app.*.map.json
 .vscode/settings.json
 .vscode/launch.json
 functions/.env
+
+# Local secrets / environment configuration — never commit real credentials.
+# The app receives secrets via --dart-define at build time (see
+# lib/core/config/breez_config.dart and docs/BREEZ_SDK.md).
+.env
+.env.*
+!.env.example
+*.jks
+*.keystore
+key.properties
+google-services.json
+GoogleService-Info.plist
