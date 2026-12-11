@@ -43,16 +43,19 @@ dependencies:
   device_info_plus: ^9.1.2
   package_info_plus: ^8.0.2
   async: ^2.11.0
-#  flutter_breez_liquid:
-#    git:
-#      url: https://github.com/breez/breez-sdk-liquid-flutter
-#      ref: v0.12.4
   # ^10.3.4 (cap <11): v10 fixes the Linux json.hpp whitespace literal-operator
   # error that breaks Clang 22; v11 removes AndroidOptions.encryptedSharedPreferences
   # which SecureStorageService still uses. Revisit when migrating that option.
   flutter_secure_storage: ^10.3.4
   bip39: ^1.0.6
-#  flutter_rust_bridge: ^2.9.0
+  # Breez SDK Spark (official Flutter FFI package, cargokit/Rust). Pinned to
+  # the verified v0.29.0 release; Regtest needs no API key (see
+  # lib/core/config/breez_config.dart). Replaces the stale commented-out
+  # flutter_breez_liquid / flutter_rust_bridge entries.
+  breez_sdk_spark_flutter:
+    git:
+      url: https://github.com/breez/breez-sdk-spark-flutter
+      ref: v0.29.0
   flutter_local_notifications: ^17.2.2
   flutter_plugin_android_lifecycle: ^2.0.22
   crypto: ^3.0.3

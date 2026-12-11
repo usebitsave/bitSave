@@ -19,6 +19,7 @@ import '../core/services/secure_storage_service.dart';
 import '../core/utils/local_stotage.dart';
 import '../services/authentication_service.dart';
 import '../services/bitcoin_price_service.dart';
+import '../services/breez_sdk_service.dart';
 import '../services/breez_wallet_service.dart';
 import '../services/goals_service.dart';
 import '../services/nostr_bitcoin_service.dart';
@@ -47,4 +48,5 @@ Future<void> setupLocator(
   locator.registerLazySingleton(() => BitcoinPriceService());
   locator.registerLazySingleton(() => NostrBitcoinService());
   locator.registerLazySingleton(() => BreezWalletService());
+  locator.registerLazySingleton(() => BreezSdkService());
 }

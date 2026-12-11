@@ -93,7 +93,11 @@ class StackedRouter extends _i1.RouterBase {
         orElse: () => const DashboardViewArguments(),
       );
       return _i7.MaterialPageRoute<dynamic>(
-        builder: (context) => _i5.DashboardView(key: args.key),
+        builder: (context) => _i5.DashboardView(
+            key: args.key,
+            onViewGoals: args.onViewGoals,
+            onViewActivity: args.onViewActivity,
+            onOpenProfile: args.onOpenProfile),
         settings: data,
       );
     },
@@ -187,24 +191,41 @@ class AuthViewArguments {
 }
 
 class DashboardViewArguments {
-  const DashboardViewArguments({this.key});
+  const DashboardViewArguments({
+    this.key,
+    this.onViewGoals,
+    this.onViewActivity,
+    this.onOpenProfile,
+  });
 
   final _i8.Key? key;
 
+  final void Function()? onViewGoals;
+
+  final void Function()? onViewActivity;
+
+  final void Function()? onOpenProfile;
+
   @override
   String toString() {
-    return '{"key": "$key"}';
+    return '{"key": "$key", "onViewGoals": "$onViewGoals", "onViewActivity": "$onViewActivity", "onOpenProfile": "$onOpenProfile"}';
   }
 
   @override
   bool operator ==(covariant DashboardViewArguments other) {
     if (identical(this, other)) return true;
-    return other.key == key;
+    return other.key == key &&
+        other.onViewGoals == onViewGoals &&
+        other.onViewActivity == onViewActivity &&
+        other.onOpenProfile == onOpenProfile;
   }
 
   @override
   int get hashCode {
-    return key.hashCode;
+    return key.hashCode ^
+        onViewGoals.hashCode ^
+        onViewActivity.hashCode ^
+        onOpenProfile.hashCode;
   }
 }
 
@@ -282,6 +303,9 @@ extension NavigatorStateExtension on _i9.NavigationService {
 
   Future<dynamic> navigateToDashboardView({
     _i8.Key? key,
+    void Function()? onViewGoals,
+    void Function()? onViewActivity,
+    void Function()? onOpenProfile,
     int? routerId,
     bool preventDuplicates = true,
     Map<String, String>? parameters,
@@ -289,7 +313,11 @@ extension NavigatorStateExtension on _i9.NavigationService {
         transition,
   }) async {
     return navigateTo<dynamic>(Routes.dashboardView,
-        arguments: DashboardViewArguments(key: key),
+        arguments: DashboardViewArguments(
+            key: key,
+            onViewGoals: onViewGoals,
+            onViewActivity: onViewActivity,
+            onOpenProfile: onOpenProfile),
         id: routerId,
         preventDuplicates: preventDuplicates,
         parameters: parameters,
@@ -363,6 +391,9 @@ extension NavigatorStateExtension on _i9.NavigationService {
 
   Future<dynamic> replaceWithDashboardView({
     _i8.Key? key,
+    void Function()? onViewGoals,
+    void Function()? onViewActivity,
+    void Function()? onOpenProfile,
     int? routerId,
     bool preventDuplicates = true,
     Map<String, String>? parameters,
@@ -370,7 +401,11 @@ extension NavigatorStateExtension on _i9.NavigationService {
         transition,
   }) async {
     return replaceWith<dynamic>(Routes.dashboardView,
-        arguments: DashboardViewArguments(key: key),
+        arguments: DashboardViewArguments(
+            key: key,
+            onViewGoals: onViewGoals,
+            onViewActivity: onViewActivity,
+            onOpenProfile: onOpenProfile),
         id: routerId,
         preventDuplicates: preventDuplicates,
         parameters: parameters,

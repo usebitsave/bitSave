@@ -20,10 +20,10 @@ allprojects {
 
 // Gradle 9: buildDir setter removed — use layout API (same layout as Flutter template)
 def newBuildDir = rootProject.layout.buildDirectory.dir("../../build").get().asFile
-rootProject.layout.buildDirectory.value(newBuildDir)
+rootProject.layout.buildDirectory.value(rootProject.layout.projectDirectory.dir("../../build"))
 subprojects {
     def newSubprojectBuildDir = new File(newBuildDir, project.name)
-    project.layout.buildDirectory.value(newSubprojectBuildDir)
+    project.layout.buildDirectory.value(project.layout.projectDirectory.dir("../../build/" + project.name))
     project.evaluationDependsOn(':app')
 }
 
