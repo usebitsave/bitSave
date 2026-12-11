@@ -196,6 +196,18 @@ class ApiService {
     if (endpoint.contains(AppConfig.loginEndpoint) ||
         endpoint.contains(AppConfig.registerEndpoint)) {
       data = {'token': 'ui-preview-token'};
+    } else if (endpoint.contains(AppConfig.forgotPasswordEndpoint)) {
+      data = {
+        'status': 'ok',
+        'message':
+            'If an account exists for this email, a reset code has been sent.',
+      };
+    } else if (endpoint.contains(AppConfig.verifyResetEndpoint)) {
+      data = {
+        'status': 'ok',
+        'message':
+            'Password reset successful. Please sign in with your new password.',
+      };
     } else if (endpoint.contains(AppConfig.userMeEndpoint)) {
       final now = DateTime.now().toUtc().toIso8601String();
       data = {

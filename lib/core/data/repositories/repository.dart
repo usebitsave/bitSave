@@ -203,25 +203,17 @@ class Repository extends IRepository {
 
   @override
   Future<ApiResponse> resetPasswordRequest(Map<String, dynamic> req) async {
-    // Staging API does not yet expose reset password endpoint
-    return ApiResponse(
-      Response(
-        statusCode: 200,
-        data: {'message': 'Password reset request recorded'},
-        requestOptions: RequestOptions(path: '/auth/resetpassword'),
-      ),
+    return api.call(
+      method: HttpMethod.post,
+      endpoint: AppConfig.forgotPasswordEndpoint,
+      reqBody: req,
+      protected: false,
     );
   }
 
   @override
   Future<ApiResponse> forgotPassword(Map<String, dynamic> req) async {
-    return ApiResponse(
-      Response(
-        statusCode: 200,
-        data: {'message': 'Instructions sent'},
-        requestOptions: RequestOptions(path: '/auth/forgotpassword'),
-      ),
-    );
+    return resetPasswordRequest(req);
   }
 
   @override
@@ -230,12 +222,15 @@ class Repository extends IRepository {
     required String code,
     required String newPassword,
   }) async {
-    return ApiResponse(
-      Response(
-        statusCode: 200,
-        data: {'message': 'Password reset verified'},
-        requestOptions: RequestOptions(path: '/auth/verify-reset'),
-      ),
+    return api.call(
+      method: HttpMethod.post,
+      endpoint: AppConfig.verifyResetEndpoint,
+      reqBody: {
+        'email': email,
+        'code': code,
+        'new_password': newPassword,
+      },
+      protected: false,
     );
   }
 }

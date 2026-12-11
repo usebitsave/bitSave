@@ -226,6 +226,48 @@ class AuthViewModel extends BaseViewModel {
     );
   }
 
+  /// Requests a password reset code for [email]. Returns true when the
+  /// backend accepted the request (its message is always generic).
+  Future<bool> requestPasswordResetFor(String email) async {
+    final emailInput = email.trim();
+    if (emailInput.isEmpty) {
+      locator<SnackbarService>().showSnackbar(
+        message: 'Enter your email address to continue.',
+        duration: const Duration(seconds: 2),
+      );
+      return false;
+    }
+
+    setBusy(true);
+    try {
+      final resp = await _repo.resetPasswordRequest({'email': emailInput});
+      if (resp.statusCode == 200) {
+        final message =
+            resp.data is Map ? resp.data['message']?.toString() : null;
+        locator<SnackbarService>().showSnackbar(
+          message: message ??
+              'If an account exists for this email, a reset code has been sent.',
+          duration: const Duration(seconds: 3),
+        );
+        return true;
+      }
+      locator<SnackbarService>().showSnackbar(
+        message: resp.errorMessage,
+        duration: const Duration(seconds: 2),
+      );
+      return false;
+    } catch (e) {
+      debugPrint('Password reset request error: $e');
+      locator<SnackbarService>().showSnackbar(
+        message: 'Could not request a reset code. Please try again.',
+        duration: const Duration(seconds: 2),
+      );
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  }
+
   Future<void> resendOtp(String email) async {
     if (isCountdownActive) return;
 

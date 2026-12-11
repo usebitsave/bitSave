@@ -70,6 +70,8 @@ class AppConfig {
   // Endpoints
   static const String loginEndpoint = '/auth/login';
   static const String registerEndpoint = '/auth/register';
+  static const String forgotPasswordEndpoint = '/auth/forgot-password';
+  static const String verifyResetEndpoint = '/auth/verify-reset';
   static const String userMeEndpoint = '/users/me';
   static const String goalsEndpoint = '/goals';
   static const String walletsEndpoint = '/wallets';

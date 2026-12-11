@@ -13,8 +13,7 @@ bool _isHandlingUnauthorized = false;
 const _unauthenticatedAuthPaths = <String>[
   '/auth/login',
   '/auth/register',
-  '/auth/forgotpassword',
-  '/auth/resetpassword',
+  '/auth/forgot-password',
   '/auth/verify-reset',
 ];
 

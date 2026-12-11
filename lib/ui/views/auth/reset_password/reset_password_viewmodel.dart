@@ -12,7 +12,7 @@ class ResetPasswordViewModel extends BaseViewModel {
   final _nav = locator<NavigationService>();
 
   final String email, code;
-  ResetPasswordViewModel({ required this.email, required this.code });
+  ResetPasswordViewModel({required this.email, required this.code});
 
   final TextEditingController passwordController = TextEditingController();
   bool passwordVisible = false;
@@ -22,44 +22,45 @@ class ResetPasswordViewModel extends BaseViewModel {
     notifyListeners();
   }
 
-Future<bool> resetPassword(String email, String code, String newPassword) async {
-  setBusy(true);
-  try {
-    final response = await _repo.verifyPasswordResetCode(
-      email: email,
-      code: code,
-      newPassword: newPassword,
-    );
-
-    if (response.statusCode == 200) {
-      _snackbar.showSnackbar(
-        message: 'Password reset successful!',
-        duration: const Duration(seconds: 2),
+  Future<bool> resetPassword(
+      String email, String code, String newPassword) async {
+    setBusy(true);
+    try {
+      final response = await _repo.verifyPasswordResetCode(
+        email: email,
+        code: code,
+        newPassword: newPassword,
       );
 
+      if (response.statusCode == 200) {
+        _snackbar.showSnackbar(
+          message: 'Password reset successful!',
+          duration: const Duration(seconds: 2),
+        );
+
+        setBusy(false);
+
+        _nav.replaceWithAuthView(
+          authType: AuthType.login,
+        );
+
+        return true;
+      } else {
+        _snackbar.showSnackbar(
+          message: response.errorMessage,
+        );
+      }
+    } catch (e) {
+      debugPrint('Password reset error: $e');
+      _snackbar.showSnackbar(
+        message: 'Could not reset your password. Please try again.',
+      );
+    } finally {
       setBusy(false);
-
-       _nav.replaceWithAuthView(
-        authType: AuthType.login,
-      );
-
-      return true;
-    } else {
-      _snackbar.showSnackbar(
-        message: response.data['message'] ?? 'Reset failed, Please try again later.',
-      );
     }
-  } catch (e) {
-    _snackbar.showSnackbar(
-      message: 'Error resetting password: $e',
-    );
-  } finally {
-    setBusy(false);
+
+    return false;
   }
-
-  return false;
-}
-
 
   @override
   void dispose() {
@@ -67,4 +68,3 @@ Future<bool> resetPassword(String email, String code, String newPassword) async 
     super.dispose();
   }
 }
-
